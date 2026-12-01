@@ -92,6 +92,86 @@ impl Simulator {
         path
     }
 
+    /// Streams terminal states without retaining paths in memory.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the covariance cannot be factorized or the visitor rejects a state.
+    pub fn stream_final_states<F>(
+        &self,
+        mean: &State,
+        covariance: &SMatrix<f64, 8, 8>,
+        n_paths: usize,
+        horizon: usize,
+        shocks: &[ShockSpec],
+        mut visit: F,
+    ) -> Result<(), PrvError>
+    where
+        F: FnMut(&State) -> Result<(), PrvError>,
+    {
+        let mut rng = rand::rngs::StdRng::seed_from_u64(self.seed);
+        let l = self.prepare_cholesky(covariance)?.l();
+        for _ in 0..n_paths {
+            let z: nalgebra::SVector<f64, 8> =
+                nalgebra::SVector::from_fn(|_, _| rng.sample(StandardNormal));
+            let mut v = *mean.as_vector();
+            for i in 0..8 {
+                for j in 0..8 {
+                    v[i] = l[(i, j)].mul_add(z[j], v[i]);
+                }
+            }
+            let s = State(v);
+            let path = self.run_single_path(&s, horizon, shocks, &mut rng);
+            visit(path.last().ok_or(PrvError::NonPsdCovariance)?)?;
+        }
+        Ok(())
+    }
+
+    /// Streams antithetic terminal pairs and their standardized Gaussian controls.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when covariance factorization or the visitor fails.
+    #[allow(clippy::many_single_char_names)]
+    pub fn stream_antithetic_pairs<F>(
+        &self,
+        mean: &State,
+        covariance: &SMatrix<f64, 8, 8>,
+        pairs: usize,
+        horizon: usize,
+        shocks: &[ShockSpec],
+        mut visit: F,
+    ) -> Result<(), PrvError>
+    where
+        F: FnMut(&State, &State, [f64; 8]) -> Result<(), PrvError>,
+    {
+        let mut rng = rand::rngs::StdRng::seed_from_u64(self.seed);
+        let l = self.prepare_cholesky(covariance)?.l();
+        for _ in 0..pairs {
+            let z: nalgebra::SVector<f64, 8> =
+                nalgebra::SVector::from_fn(|_, _| rng.sample(StandardNormal));
+            let mut a = *mean.as_vector();
+            let mut b = *mean.as_vector();
+            for i in 0..8 {
+                for j in 0..8 {
+                    a[i] = l[(i, j)].mul_add(z[j], a[i]);
+                    b[i] = l[(i, j)].mul_add(-z[j], b[i]);
+                }
+            }
+            let mut sa = State(a);
+            let mut sb = State(b);
+            for _ in 0..horizon {
+                for shock in shocks {
+                    let q: f64 = rng.sample(StandardNormal);
+                    shock.apply_normal(&mut sa, q);
+                    shock.apply_normal(&mut sb, -q);
+                }
+            }
+            visit(&sa, &sb, z.into())?;
+        }
+        Ok(())
+    }
+
     #[must_use = "simulation results must be used"]
     #[allow(
         clippy::missing_panics_doc,

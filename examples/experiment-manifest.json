@@ -1,0 +1,34 @@
+{
+  "id": "ireland-wave-smoke-2026",
+  "version": "1",
+  "state_vector": ["gdp_growth", "inflation"],
+  "training_window": 20,
+  "holdout_window": 4,
+  "horizons": [1, 4],
+  "frequency_grid": [0.1, 0.25, 0.5],
+  "mode_counts": [1, 2],
+  "model_families": ["seasonal_naive", "coupled_mode"],
+  "snapshot_id": "snapshot-smoke-2026",
+  "economic_monte_carlo": {
+    "seed": 42,
+    "path_count": 100,
+    "horizon": 4,
+    "state_mean": [0, 0, 0, 0, 0, 0, 0, 0],
+    "covariance": [
+      [1,0,0,0,0,0,0,0], [0,1,0,0,0,0,0,0], [0,0,1,0,0,0,0,0], [0,0,0,1,0,0,0,0],
+      [0,0,0,0,1,0,0,0], [0,0,0,0,0,1,0,0], [0,0,0,0,0,0,1,0], [0,0,0,0,0,0,0,1]
+    ],
+    "shocks": []
+  },
+  "pricing": {
+    "spot": 100,
+    "strike": 100,
+    "risk_free_rate": 0.05,
+    "volatility": 0.2,
+    "maturity": 1,
+    "option_kind": "call",
+    "dividend_yield": 0,
+    "path_count": 10000,
+    "seed": 42
+  }
+}

@@ -25,6 +25,10 @@ The crate integrates with `prv-core` for state management and uses Cholesky deco
 | `Migration` | Migration pressure shock |
 | `Housing` | Housing market shock |
 | `Financial` | Financial conditions shock |
+| `ForeignInvestment` | Foreign-investment flow shock |
+| `CyberAttack` | Cyber disruption to geopolitical load and fiscal capacity |
+| `Trade` | External-trade shock |
+| `Pandemic` | Broad labour/migration disruption proxy |
 
 ## Usage
 

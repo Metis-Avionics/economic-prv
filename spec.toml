@@ -1,6 +1,6 @@
 [project]
 name = "prv"
-version = "0.2.1"
+version = "0.2.3"
 edition = "2024"
 rust_version = "1.98"
 license = "MIT"
@@ -36,6 +36,9 @@ members = [
     "crates/evaluation",
     "crates/cli",
     "crates/cache",
+    "crates/optimizer",
+    "crates/osint_db",
+    "crates/pipeline",
 ]
 
 [numerical_stack]

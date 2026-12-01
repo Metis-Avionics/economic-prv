@@ -1,0 +1,22 @@
+{
+  "id": "wave-falsification-adversarial-2026",
+  "version": "1",
+  "state_vector": ["value"],
+  "training_window": 12,
+  "holdout_window": 8,
+  "horizons": [1, 4],
+  "frequency_grid": [0.1, 0.25, 0.5],
+  "mode_counts": [1],
+  "model_families": ["wave", "persistence", "rolling_mean"],
+  "snapshot_id": "wave-falsification-adversarial-snapshot-2026",
+  "backtest": {
+    "csv_path": "examples/wave-falsification.csv",
+    "timestamp_column": "timestamp",
+    "observation_columns": ["value", "aux"],
+    "frequency": "monthly",
+    "initial_training_window": 12,
+    "forecast_horizon": 1,
+    "rolling_step": 1,
+    "seed": 2026
+  }
+}

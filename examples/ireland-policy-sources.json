@@ -1,0 +1,23 @@
+[
+  {
+    "id": "ie-dete-economic-migration",
+    "variable": "migration",
+    "direction": 1.0,
+    "confidence": 0.8,
+    "mechanism": "employment-permit framework responds to labour and skills needs"
+  },
+  {
+    "id": "ie-justice-work-in-ireland",
+    "variable": "employment",
+    "direction": 1.0,
+    "confidence": 0.9,
+    "mechanism": "non-EEA workers generally require an employment permit and registration"
+  },
+  {
+    "id": "ie-si-17-2026",
+    "variable": "migration",
+    "direction": -1.0,
+    "confidence": 0.95,
+    "mechanism": "visa schedule amendment changes entry requirements for specified nationalities"
+  }
+]

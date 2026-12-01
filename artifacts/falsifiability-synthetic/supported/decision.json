@@ -1,0 +1,11 @@
+{
+  "decision": "Supported",
+  "errors": [],
+  "decision_reasons": [
+    "All required paired rolling-origin slices passed validation."
+  ],
+  "causal_claim": false,
+  "monte_carlo_is_forecast_evidence": false,
+  "rows": 960,
+  "slice_count": 96
+}
