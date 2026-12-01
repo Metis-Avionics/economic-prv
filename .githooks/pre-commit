@@ -3,4 +3,5 @@ set -euo pipefail
 
 cargo fmt --all -- --check
 cargo check --workspace --all-targets
+cargo deny check
 
