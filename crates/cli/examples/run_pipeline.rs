@@ -558,7 +558,6 @@ fn generate_txt_report(
 )]
 #[cfg(any())]
 // TETANUS-exempt(power10-04): report generator is I/O formatting, not control logic; refactoring to 60-line functions is low-value
-#[allow(clippy::too_many_arguments)]
 fn generate_docx_report(
     path: &str,
     seed: u64,
@@ -719,6 +718,7 @@ fn generate_docx_report(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn generate_docx_report(
     path: &str,
     seed: u64,
