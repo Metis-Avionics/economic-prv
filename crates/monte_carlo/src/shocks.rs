@@ -13,9 +13,13 @@ pub enum ShockType {
     Migration,
     Housing,
     Financial,
+    ForeignInvestment,
+    CyberAttack,
+    Trade,
+    Pandemic,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ShockSpec {
     pub shock_type: ShockType,
     pub amplitude: f64,
@@ -27,6 +31,10 @@ impl ShockSpec {
     #[allow(clippy::unused_self)]
     pub fn apply(&self, state: &mut State, rng: &mut impl Rng) {
         let normal: f64 = rng.sample(StandardNormal);
+        self.apply_normal(state, normal);
+    }
+
+    pub fn apply_normal(&self, state: &mut State, normal: f64) {
         let shock = self.amplitude * normal;
 
         match self.shock_type {
@@ -38,6 +46,16 @@ impl ShockSpec {
             ShockType::Migration => state.0[7] += shock,
             ShockType::Housing => state.0[5] += shock,
             ShockType::Financial => state.0[3] -= shock,
+            ShockType::ForeignInvestment => state.0[1] += shock,
+            ShockType::CyberAttack => {
+                state.0[6] += shock.abs();
+                state.0[3] -= shock.abs();
+            }
+            ShockType::Trade => state.0[2] += shock,
+            ShockType::Pandemic => {
+                state.0[2] -= shock.abs();
+                state.0[7] += shock.abs();
+            }
         }
     }
 }

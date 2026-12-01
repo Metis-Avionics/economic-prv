@@ -78,11 +78,22 @@ jobs:
         run: |
           VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*= *"//;s/".*//')
           echo "Verifying crates.io availability for version $VERSION"
-          for crate in prv-core prv-cache prv-filter prv-geometry prv-monte-carlo prv-policy prv-data prv-evaluation prv-cli; do
+          for crate in prv-core prv-cache prv-filter prv-geometry prv-monte-carlo prv-policy prv-data prv-evaluation prv-optimizer prv-cli; do
             echo "Checking $crate $VERSION..."
             cargo search "$crate" --limit 1 | grep -q "$crate = \"$VERSION\"" || {
               echo "::error::$crate $VERSION not found on crates.io"
               exit 1
             }
           done
-          echo "All 9 workspace crates verified on crates.io at version $VERSION"
+          echo "All 10 workspace crates verified on crates.io at version $VERSION"
+
+  helix-smoke:
+    name: HelixDB schema and round-trip smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Helix CLI
+        run: curl -sSL "https://install.helix-db.com" | bash
+      - name: Start, query, and stop HelixDB
+        run: bash scripts/helix-smoke.sh

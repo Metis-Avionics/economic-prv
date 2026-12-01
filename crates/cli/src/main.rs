@@ -7,6 +7,16 @@
 #![forbid(unsafe_code)]
 
 use clap::{Parser, Subcommand};
+use nalgebra::SMatrix;
+use prv_core::State;
+use prv_monte_carlo::{
+    ControlVariateAccumulator, ConvergenceAccumulator, Simulator, derive_batch_seed,
+};
+use prv_pipeline::{
+    BlackScholesInput, Conclusion, ExperimentManifest, ExperimentReport, ReportBundle,
+    black_scholes, monte_carlo_option,
+};
+use serde_json::json;
 use std::fs;
 use std::path::Path;
 use toml_edit::DocumentMut;
@@ -36,6 +46,10 @@ enum Commands {
         #[command(subcommand)]
         command: SessionCommands,
     },
+    Experiment {
+        #[command(subcommand)]
+        command: ExperimentCommands,
+    },
     Status,
 }
 
@@ -56,6 +70,35 @@ enum SessionCommands {
     Handover,
 }
 
+#[derive(Subcommand)]
+enum ExperimentCommands {
+    ValidateManifest {
+        file: String,
+    },
+    Report {
+        manifest: String,
+        output: String,
+    },
+    Run {
+        manifest: String,
+        output: String,
+    },
+    Convergence {
+        #[arg(long)]
+        manifest: String,
+        #[arg(long, default_value_t = 1_000_000_000)]
+        total_paths: u64,
+        #[arg(long, default_value_t = 1_000_000)]
+        batch_paths: u64,
+        #[arg(long)]
+        checkpoint: String,
+        #[arg(long)]
+        output: String,
+        #[arg(long, default_value_t = false)]
+        resume: bool,
+    },
+}
+
 fn main() {
     let cli = Cli::parse();
     let cache = CliCache::new();
@@ -72,8 +115,280 @@ fn main() {
         Commands::Session { command } => match command {
             SessionCommands::Handover => session_handover(&cache),
         },
+        Commands::Experiment { command } => match command {
+            ExperimentCommands::ValidateManifest { file } => validate_manifest(file),
+            ExperimentCommands::Report { manifest, output } => generate_report(manifest, output),
+            ExperimentCommands::Run { manifest, output } => run_experiment(manifest, output),
+            ExperimentCommands::Convergence {
+                manifest,
+                total_paths,
+                batch_paths,
+                checkpoint,
+                output,
+                resume,
+            } => convergence(
+                manifest,
+                *total_paths,
+                *batch_paths,
+                checkpoint,
+                output,
+                *resume,
+            ),
+        },
         Commands::Status => print_status(&cache),
     }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct ConvergenceCheckpoint {
+    version: u32,
+    manifest_id: String,
+    snapshot_id: String,
+    seed: u64,
+    total_paths: u64,
+    batch_paths: u64,
+    horizon: usize,
+    completed_batches: u64,
+    raw: ConvergenceAccumulator,
+    control_variate: ControlVariateAccumulator,
+    antithetic: ConvergenceAccumulator,
+}
+
+fn convergence(
+    manifest_file: &str,
+    total_paths: u64,
+    batch_paths: u64,
+    checkpoint: &str,
+    output: &str,
+    resume: bool,
+) {
+    let result = (|| -> Result<(), String> {
+        if total_paths == 0 || batch_paths == 0 || total_paths % batch_paths != 0 {
+            return Err("total-paths must be a positive multiple of batch-paths".into());
+        }
+        if batch_paths % 2 != 0 {
+            return Err("antithetic mode requires an even batch size".into());
+        }
+        let manifest: ExperimentManifest =
+            serde_json::from_str(&fs::read_to_string(manifest_file).map_err(|e| e.to_string())?)
+                .map_err(|e| e.to_string())?;
+        manifest.validate()?;
+        let e = manifest
+            .economic_monte_carlo
+            .as_ref()
+            .ok_or("economic_monte_carlo configuration is required")?;
+        let batches = total_paths / batch_paths;
+        let mut cp = if resume && Path::new(checkpoint).exists() {
+            serde_json::from_str::<ConvergenceCheckpoint>(
+                &fs::read_to_string(checkpoint).map_err(|x| x.to_string())?,
+            )
+            .map_err(|x| format!("invalid checkpoint: {x}"))?
+        } else {
+            ConvergenceCheckpoint {
+                version: 1,
+                manifest_id: manifest.id.clone(),
+                snapshot_id: manifest.snapshot_id.clone(),
+                seed: e.seed,
+                total_paths,
+                batch_paths,
+                horizon: e.horizon,
+                completed_batches: 0,
+                raw: ConvergenceAccumulator::new(),
+                control_variate: ControlVariateAccumulator::new(),
+                antithetic: ConvergenceAccumulator::new(),
+            }
+        };
+        if cp.manifest_id != manifest.id
+            || cp.snapshot_id != manifest.snapshot_id
+            || cp.seed != e.seed
+            || cp.total_paths != total_paths
+            || cp.batch_paths != batch_paths
+            || cp.horizon != e.horizon
+        {
+            return Err("checkpoint configuration mismatch".into());
+        }
+        let mean = State::new(
+            e.state_mean[0],
+            e.state_mean[1],
+            e.state_mean[2],
+            e.state_mean[3],
+            e.state_mean[4],
+            e.state_mean[5],
+            e.state_mean[6],
+            e.state_mean[7],
+        );
+        let covariance = SMatrix::<f64, 8, 8>::from_fn(|r, c| e.covariance[r][c]);
+        for batch in cp.completed_batches..batches {
+            let seed = derive_batch_seed(e.seed, batch);
+            let sim = Simulator::new(seed);
+            sim.stream_antithetic_pairs(
+                &mean,
+                &covariance,
+                (batch_paths / 2) as usize,
+                e.horizon,
+                &e.shocks,
+                |a, b, control| {
+                    let av = *a.as_vector();
+                    let bv = *b.as_vector();
+                    let x = [av[0], av[1], av[2], av[3], av[4], av[5], av[6], av[7]];
+                    let y = [bv[0], bv[1], bv[2], bv[3], bv[4], bv[5], bv[6], bv[7]];
+                    let points = e.horizon as u64 + 1;
+                    cp.raw
+                        .add(x, points)
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    cp.raw
+                        .add(y, points)
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    cp.control_variate
+                        .add(x, control, points)
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    cp.control_variate
+                        .add(
+                            y,
+                            [
+                                -control[0],
+                                -control[1],
+                                -control[2],
+                                -control[3],
+                                -control[4],
+                                -control[5],
+                                -control[6],
+                                -control[7],
+                            ],
+                            points,
+                        )
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    cp.antithetic
+                        .add(
+                            [
+                                (x[0] + y[0]) / 2.0,
+                                (x[1] + y[1]) / 2.0,
+                                (x[2] + y[2]) / 2.0,
+                                (x[3] + y[3]) / 2.0,
+                                (x[4] + y[4]) / 2.0,
+                                (x[5] + y[5]) / 2.0,
+                                (x[6] + y[6]) / 2.0,
+                                (x[7] + y[7]) / 2.0,
+                            ],
+                            points,
+                        )
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    Ok(())
+                },
+            )
+            .map_err(|x| x.to_string())?;
+            cp.completed_batches = batch + 1;
+            let bytes = serde_json::to_vec_pretty(&cp).map_err(|x| x.to_string())?;
+            let tmp = format!("{checkpoint}.tmp");
+            fs::write(&tmp, bytes).map_err(|x| x.to_string())?;
+            fs::rename(tmp, checkpoint).map_err(|x| x.to_string())?;
+        }
+        let report = json!({"run_configuration":{"manifest":manifest.id,"snapshot_id":manifest.snapshot_id,"seed":e.seed,"batch_seed":"splitmix64(manifest_seed + golden_ratio + batch_index * stream_constant)","total_paths":total_paths,"batch_paths":batch_paths,"completed_batches":cp.completed_batches,"horizon":e.horizon,"state_time_points":total_paths*(e.horizon as u64+1)},"raw":cp.raw.estimate(),"control_variate":cp.control_variate.estimate(),"antithetic":cp.antithetic.estimate(),"walk_forward":{"status":"not_run","note":"Convergence validates computation, not the economic hypothesis."},"diagnostics":{"failure_paths":[],"inconclusive_paths":["Numerical convergence does not establish macroeconomic causality."],"forecasting":"separate","execution_risk":"separate","process_quality":"checkpointed and deterministic"}});
+        let content = if Path::new(output)
+            .extension()
+            .is_some_and(|x| x.eq_ignore_ascii_case("json"))
+        {
+            serde_json::to_string_pretty(&report).map_err(|x| x.to_string())?
+        } else {
+            format!(
+                "# Convergence report\n\n## Run configuration\n\n```json\n{}\n```\n\n## Estimates\n\nRaw, control-variate, and antithetic estimates are included in the JSON configuration above.\n\nNumerical convergence validates computation, not the economic hypothesis.\n",
+                serde_json::to_string_pretty(&report).map_err(|x| x.to_string())?
+            )
+        };
+        fs::write(output, content).map_err(|x| x.to_string())?;
+        Ok(())
+    })();
+    if let Err(e) = result {
+        eprintln!("Convergence failed: {e}");
+        std::process::exit(2);
+    }
+    println!("Convergence report written: {output}");
+}
+
+fn validate_manifest(file: &str) {
+    match fs::read_to_string(file)
+        .map_err(|error| error.to_string())
+        .and_then(|raw| {
+            serde_json::from_str::<ExperimentManifest>(&raw).map_err(|error| error.to_string())
+        })
+        .and_then(|manifest| manifest.validate())
+    {
+        Ok(()) => println!("Manifest valid: {file}"),
+        Err(error) => {
+            eprintln!("Manifest invalid: {error}");
+            std::process::exit(2);
+        }
+    }
+}
+
+fn generate_report(manifest_file: &str, output: &str) {
+    let result = fs::read_to_string(manifest_file)
+        .map_err(|error| error.to_string())
+        .and_then(|raw| serde_json::from_str::<ExperimentManifest>(&raw).map_err(|error| error.to_string()))
+        .and_then(|manifest| {
+            manifest.validate()?;
+            let report = ExperimentReport {
+                manifest_id: manifest.id.clone(),
+                conclusion: Conclusion::Inconclusive,
+                findings: vec!["Report scaffold created; model results must be attached by the experiment runner.".into()],
+                failed_paths: Vec::new(),
+                inconclusive_paths: vec!["forecasting and policy tracks have not been run".into()],
+            };
+            let bundle = ReportBundle { manifest, report, results: None };
+            let content = if Path::new(output)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+            {
+                bundle.to_json()
+            } else {
+                bundle.to_markdown()
+            };
+            fs::write(output, content).map_err(|error| error.to_string())
+        });
+    match result {
+        Ok(()) => println!("Report written: {output}"),
+        Err(error) => {
+            eprintln!("Report generation failed: {error}");
+            std::process::exit(2);
+        }
+    }
+}
+
+fn run_experiment(manifest_file: &str, output: &str) {
+    let result = fs::read_to_string(manifest_file).map_err(|e| e.to_string())
+        .and_then(|raw| serde_json::from_str::<ExperimentManifest>(&raw).map_err(|e| e.to_string()))
+        .and_then(|manifest| {
+            manifest.validate()?;
+            if let Some(backtest) = &manifest.backtest {
+                let result = prv_pipeline::backtest::run(backtest, &manifest.snapshot_id)?;
+                let results = json!({"walk_forward": result, "caveats": ["Forecasting, execution risk, and process quality are separate diagnostics; none establishes macroeconomic causality."]});
+                let report = ExperimentReport { manifest_id: manifest.id.clone(), conclusion: Conclusion::Inconclusive, findings: vec!["Historical walk-forward backtest completed with leakage checks.".into()], failed_paths: Vec::new(), inconclusive_paths: vec!["Backtest diagnostics are not causal evidence.".into()] };
+                let bundle = ReportBundle { manifest, report, results: Some(results) };
+                let content = if Path::new(output).extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) { bundle.to_json() } else { bundle.to_markdown() };
+                return fs::write(output, content).map_err(|e| e.to_string());
+            }
+            let economic = manifest.economic_monte_carlo.as_ref().ok_or_else(|| "economic_monte_carlo configuration is required for experiment run".to_string())?;
+            let mean = State::new(economic.state_mean[0], economic.state_mean[1], economic.state_mean[2], economic.state_mean[3], economic.state_mean[4], economic.state_mean[5], economic.state_mean[6], economic.state_mean[7]);
+            let covariance = SMatrix::<f64, 8, 8>::from_fn(|r, c| economic.covariance[r][c]);
+            let economic_result = Simulator::new(economic.seed).simulate(&mean, &covariance, economic.path_count, economic.horizon, &economic.shocks).map_err(|e| e.to_string())?;
+            let mut results = json!({"economic_monte_carlo": economic_result});
+            if let Some(pricing) = &manifest.pricing {
+                let input = BlackScholesInput { spot: pricing.spot, strike: pricing.strike, risk_free_rate: pricing.risk_free_rate, volatility: pricing.volatility, maturity: pricing.maturity, option_kind: pricing.option_kind, dividend_yield: pricing.dividend_yield };
+                let analytic = black_scholes(&input).map_err(|e| e.to_string())?;
+                let simulation = monte_carlo_option(&input, pricing.path_count, pricing.seed).map_err(|e| e.to_string())?;
+                let difference = simulation.price - analytic.price;
+                results["black_scholes"] = json!({"analytic": analytic, "monte_carlo": simulation, "absolute_difference": difference.abs(), "relative_difference": difference.abs()/analytic.price.abs().max(f64::MIN_POSITIVE), "caveat": "Exploratory financial-risk calculation; assumes lognormal geometric-Brownian pricing dynamics and does not establish macro causality."});
+            }
+            let report = ExperimentReport { manifest_id: manifest.id.clone(), conclusion: Conclusion::Inconclusive, findings: vec!["Economic Monte Carlo results attached.".into()], failed_paths: Vec::new(), inconclusive_paths: vec!["Economic and financial-risk calculations are not causal evidence.".into()] };
+            let bundle = ReportBundle { manifest, report, results: Some(results) };
+            let content = if Path::new(output).extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) { bundle.to_json() } else { bundle.to_markdown() };
+            fs::write(output, content).map_err(|e| e.to_string())
+        });
+    if let Err(error) = result {
+        eprintln!("Experiment run failed: {error}");
+        std::process::exit(2);
+    }
+    println!("Experiment results written: {output}");
 }
 
 #[allow(
@@ -185,6 +500,7 @@ fn validate_spec(cache: &CliCache) {
         "policy_engine.toml",
         "quaternion_model.toml",
         "state_model.toml",
+        "backtest.toml",
     ];
 
     for spec_file in &expected_specs {

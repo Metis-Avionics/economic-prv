@@ -1,0 +1,24 @@
+[package]
+name = "prv-pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Falsifiable economic-wave and policy-impact pipeline for PRV"
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+nalgebra.workspace = true
+rand.workspace = true
+rand_distr.workspace = true
+prv-core = { path = "../core" }
+prv-monte-carlo = { path = "../monte_carlo" }
+prv-osint-db = { path = "../osint_db" }
+thesix-latest.workspace = true
+
+[lints]
+workspace = true

@@ -410,14 +410,17 @@ mod tests {
     #[test]
     fn load_historical_removes_quarter_from_headers_and_rows() {
         let csv = "quarter,gdp_growth,inflation\n2020Q1,1.0,2.0\n2020Q2,3.0,4.0\n";
-        let path = "/tmp/test_quarter.csv";
-        std::fs::write(path, csv).unwrap();
+        let path =
+            std::env::temp_dir().join(format!("prv-test-quarter-{}.csv", std::process::id()));
+        let path_string = path.to_string_lossy().into_owned();
+        std::fs::write(&path, csv).unwrap();
         let loader = DataLoader::new();
-        let df = loader.load_historical(path).unwrap();
+        let df = loader.load_historical(&path_string).unwrap();
         assert_eq!(df.columns.len(), 2);
         assert_eq!(df.columns, vec!["gdp_growth", "inflation"]);
         assert_eq!(df.data.len(), 2);
         assert_eq!(df.data[0].len(), 2);
         assert_eq!(df.data[1].len(), 2);
+        std::fs::remove_file(path).unwrap();
     }
 }

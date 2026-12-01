@@ -11,6 +11,7 @@ description = "CSV/JSON data loading and DataFrame abstractions for the prv work
 prv-core = { path = "../core", version = "0.2.0" }
 prv-cache = { path = "../cache", version = "0.2.0" }
 csv.workspace = true
+chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

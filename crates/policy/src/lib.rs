@@ -8,8 +8,10 @@
 )]
 
 pub mod engine;
+pub mod events;
 
 pub use engine::{PolicyBias, PolicyDistribution, PolicyEngine, PolicyInstrument, PolicyWeights};
+pub use events::{PolicyChannel, PolicyEvent, PolicyStatus};
 
 pub use prv_core::{Regime, State};
 pub use prv_monte_carlo::MonteCarloResults;
