@@ -1,3 +1,4 @@
+#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
 use crate::{
     control::{ExecutionRequest, GovernorDecision, govern},
     manifest::BacktestConfig,

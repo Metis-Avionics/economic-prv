@@ -154,6 +154,7 @@ struct ConvergenceCheckpoint {
     antithetic: ConvergenceAccumulator,
 }
 
+#[allow(clippy::too_many_lines, clippy::suspicious_operation_groupings)]
 fn convergence(
     manifest_file: &str,
     total_paths: u64,
@@ -163,10 +164,10 @@ fn convergence(
     resume: bool,
 ) {
     let result = (|| -> Result<(), String> {
-        if total_paths == 0 || batch_paths == 0 || total_paths % batch_paths != 0 {
+        if total_paths == 0 || batch_paths == 0 || !total_paths.is_multiple_of(batch_paths) {
             return Err("total-paths must be a positive multiple of batch-paths".into());
         }
-        if batch_paths % 2 != 0 {
+        if !batch_paths.is_multiple_of(2) {
             return Err("antithetic mode requires an even batch size".into());
         }
         let manifest: ExperimentManifest =
@@ -259,19 +260,7 @@ fn convergence(
                         )
                         .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
                     cp.antithetic
-                        .add(
-                            [
-                                (x[0] + y[0]) / 2.0,
-                                (x[1] + y[1]) / 2.0,
-                                (x[2] + y[2]) / 2.0,
-                                (x[3] + y[3]) / 2.0,
-                                (x[4] + y[4]) / 2.0,
-                                (x[5] + y[5]) / 2.0,
-                                (x[6] + y[6]) / 2.0,
-                                (x[7] + y[7]) / 2.0,
-                            ],
-                            points,
-                        )
+                        .add(std::array::from_fn(|i| x[i].midpoint(y[i])), points)
                         .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
                     Ok(())
                 },

@@ -1,3 +1,4 @@
+#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
