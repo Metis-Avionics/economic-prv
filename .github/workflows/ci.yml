@@ -37,6 +37,12 @@ jobs:
       - name: cargo fmt check
         run: cargo fmt --all -- --check
 
+      - name: Install cargo-deny
+        run: |
+          if ! command -v cargo-deny >/dev/null 2>&1; then
+            cargo install cargo-deny --locked
+          fi
+
       - name: PRV assurance matrix
         run: cargo xtask verify --profile pr
 
@@ -71,12 +77,6 @@ jobs:
 
       - name: Coarse lock audit (DashMap policy)
         run: bash scripts/check_no_coarse_locks.sh
-
-      - name: Install cargo-deny
-        run: |
-          if ! command -v cargo-deny >/dev/null 2>&1; then
-            cargo install cargo-deny --locked
-          fi
 
       - name: cargo deny check
         run: cargo deny check

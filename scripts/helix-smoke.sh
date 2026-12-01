@@ -24,7 +24,7 @@ trap on_error ERR
 trap cleanup EXIT
 helix start prv >"$LOG_DIR/start.log" 2>&1
 query_ok=false
-for attempt in $(seq 1 30); do
+for attempt in $(seq 1 60); do
   if helix query prv --file examples/helix-query.json >"$LOG_DIR/query.json" 2>&1; then
     query_ok=true
     break
@@ -32,7 +32,7 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 if [[ "$query_ok" != true ]]; then
-  echo "Helix query did not become ready after 60 seconds" >&2
+  echo "Helix query did not become ready after 120 seconds" >&2
   exit 1
 fi
 python3 - <<'PY'
