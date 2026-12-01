@@ -13,6 +13,8 @@ members = [
     "crates/optimizer",
     "crates/osint_db",
     "crates/pipeline",
+    "crates/assurance",
+    "xtask",
 ]
 
 [workspace.package]
@@ -46,6 +48,7 @@ themql-core = "0.1"
 themql-runtime = { version = "0.1", features = ["desktop"] }
 tokio = { version = "1", features = ["full"] }
 dashmap = "6.1"
+rayon = "1.10"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

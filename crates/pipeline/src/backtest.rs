@@ -1,4 +1,12 @@
-#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
+#![allow(
+    clippy::cast_lossless,
+    clippy::cast_precision_loss,
+    clippy::format_push_string,
+    clippy::let_underscore_must_use,
+    clippy::missing_errors_doc,
+    clippy::too_many_lines
+)]
+
 use crate::{
     control::{ExecutionRequest, GovernorDecision, govern},
     manifest::BacktestConfig,

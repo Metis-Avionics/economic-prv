@@ -8,16 +8,14 @@ authors.workspace = true
 description = "Falsifiable economic-wave and policy-impact pipeline for PRV"
 
 [dependencies]
-chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 nalgebra.workspace = true
 rand.workspace = true
 rand_distr.workspace = true
-prv-core = { path = "../core" }
-prv-monte-carlo = { path = "../monte_carlo" }
-prv-osint-db = { path = "../osint_db" }
+prv-monte-carlo = { path = "../monte_carlo", version = "0.2.3" }
+prv-osint-db = { path = "../osint_db", version = "0.2.3" }
 thesix-latest.workspace = true
 
 [lints]

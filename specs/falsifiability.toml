@@ -1,0 +1,28 @@
+[analysis]
+version = "1.0"
+primary_metric = "rmse"
+secondary_metric = "mae"
+required_models = ["wave", "seasonal_naive", "VAR", "ETS_or_ARIMA", "linear_state_space"]
+variables = ["employment", "wages", "housing", "inflation", "migration", "output", "interest_rate", "public_services"]
+horizons = [1, 4, 8]
+split = "rolling_origin"
+out_of_sample = true
+leakage_status_required = true
+
+[bootstrap]
+replicates = 2000
+seed = 2026
+block_length = 4
+confidence = 0.95
+
+[complexity_penalty]
+enabled = true
+default_wave_parameters = 1
+default_baseline_parameters = 1
+penalty_per_parameter = 0.0
+minimum_skill = 0.0
+
+[decision]
+required_interval = "above_zero"
+fail_closed = true
+monte_carlo_is_forecast_evidence = false

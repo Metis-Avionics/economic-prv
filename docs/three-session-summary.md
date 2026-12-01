@@ -40,4 +40,6 @@ The pressure-release-valve model is a classical, quantum-inspired coupled-mode r
 
 ## Falsification status
 
+The operational assurance boundary is 100 million paths. Rayon deterministic execution computes immutable batch results in parallel, commits them in ascending batch order, and publishes checkpoints only after contiguous commits. Serial execution remains available for comparisons; throughput mode is diagnostic-only. Billion-path execution is deferred because it adds cost without a current validation requirement.
+
 The current artifacts establish reproducible computation and a falsification-ready evaluation protocol. They do not establish that the wave model works, and they do not justify claiming that it has been falsified on the current synthetic/adversarial data alone. A substantive scientific conclusion requires the configured historical data source, preregistered baselines, and completed out-of-sample acceptance criteria.

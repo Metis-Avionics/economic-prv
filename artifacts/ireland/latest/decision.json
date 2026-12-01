@@ -1,0 +1,11 @@
+{
+  "operational_conclusion": "Unsupported",
+  "diagnostic_decision": "Inconclusive",
+  "vintage": "latest",
+  "retrieved_at": "2026-12-01T18:16:40.446822+00:00",
+  "errors": [
+    "official evidence run failed: RuntimeError: urllib.error.URLError: <urlopen error [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions>"
+  ],
+  "causal_claim": false,
+  "interpretation": "Unsupported means this run provides no support; it is not causal proof or direct falsification."
+}

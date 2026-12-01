@@ -10,7 +10,6 @@ description = "Typed, provenance-first OSINT and policy-source records for PRV"
 [dependencies]
 chrono.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 thiserror.workspace = true
 daf-core.workspace = true
 

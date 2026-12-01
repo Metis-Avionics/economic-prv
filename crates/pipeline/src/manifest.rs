@@ -1,4 +1,5 @@
-#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
+#![allow(clippy::too_many_lines)]
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -49,7 +50,7 @@ pub struct BacktestConfig {
 fn default_frequency() -> String {
     "periodic".into()
 }
-fn default_step() -> usize {
+const fn default_step() -> usize {
     1
 }
 
@@ -157,14 +158,14 @@ impl ExperimentManifest {
                 || backtest.initial_training_window == 0
                 || backtest.forecast_horizon == 0
                 || backtest.rolling_step == 0
-                || backtest.observation_columns.iter().any(|v| v.is_empty())
+                || backtest.observation_columns.iter().any(String::is_empty)
             {
                 return Err("backtest configuration is invalid".into());
             }
-            if let Some(window) = backtest.fixed_window {
-                if window < backtest.initial_training_window {
-                    return Err("fixed window must cover initial training window".into());
-                }
+            if let Some(window) = backtest.fixed_window
+                && window < backtest.initial_training_window
+            {
+                return Err("fixed window must cover initial training window".into());
             }
         }
         Ok(())

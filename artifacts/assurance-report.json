@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-01T18:22:06.048617+00:00",
+  "profile": "pr",
+  "gates": [
+    {
+      "name": "contract",
+      "status": "passed",
+      "duration_ms": 263,
+      "reason": null,
+      "log": "artifacts/assurance-logs/contract.log"
+    },
+    {
+      "name": "acid-cia-saga-enqueue-boundaries",
+      "status": "passed",
+      "duration_ms": 0,
+      "reason": null,
+      "log": "artifacts/assurance-logs/acid-cia-saga-enqueue-boundaries.log"
+    },
+    {
+      "name": "fmt",
+      "status": "passed",
+      "duration_ms": 221,
+      "reason": null,
+      "log": "artifacts/assurance-logs/fmt.log"
+    },
+    {
+      "name": "check",
+      "status": "passed",
+      "duration_ms": 300,
+      "reason": null,
+      "log": "artifacts/assurance-logs/check.log"
+    },
+    {
+      "name": "clippy",
+      "status": "passed",
+      "duration_ms": 457,
+      "reason": null,
+      "log": "artifacts/assurance-logs/clippy.log"
+    },
+    {
+      "name": "unit",
+      "status": "passed",
+      "duration_ms": 1979,
+      "reason": null,
+      "log": "artifacts/assurance-logs/unit.log"
+    },
+    {
+      "name": "negative",
+      "status": "passed",
+      "duration_ms": 118,
+      "reason": null,
+      "log": "artifacts/assurance-logs/negative.log"
+    },
+    {
+      "name": "property",
+      "status": "passed",
+      "duration_ms": 89,
+      "reason": null,
+      "log": "artifacts/assurance-logs/property.log"
+    },
+    {
+      "name": "concurrency",
+      "status": "passed",
+      "duration_ms": 91,
+      "reason": null,
+      "log": "artifacts/assurance-logs/concurrency.log"
+    },
+    {
+      "name": "loom",
+      "status": "passed",
+      "duration_ms": 92,
+      "reason": null,
+      "log": "artifacts/assurance-logs/loom.log"
+    },
+    {
+      "name": "fault-injection",
+      "status": "passed",
+      "duration_ms": 89,
+      "reason": null,
+      "log": "artifacts/assurance-logs/fault-injection.log"
+    },
+    {
+      "name": "recovery",
+      "status": "passed",
+      "duration_ms": 87,
+      "reason": null,
+      "log": "artifacts/assurance-logs/recovery.log"
+    },
+    {
+      "name": "durability",
+      "status": "passed",
+      "duration_ms": 88,
+      "reason": null,
+      "log": "artifacts/assurance-logs/durability.log"
+    },
+    {
+      "name": "security",
+      "status": "passed",
+      "duration_ms": 89,
+      "reason": null,
+      "log": "artifacts/assurance-logs/security.log"
+    },
+    {
+      "name": "backends",
+      "status": "passed",
+      "duration_ms": 86,
+      "reason": null,
+      "log": "artifacts/assurance-logs/backends.log"
+    },
+    {
+      "name": "doctest",
+      "status": "passed",
+      "duration_ms": 987,
+      "reason": null,
+      "log": "artifacts/assurance-logs/doctest.log"
+    },
+    {
+      "name": "deny",
+      "status": "passed",
+      "duration_ms": 1138,
+      "reason": null,
+      "log": "artifacts/assurance-logs/deny.log"
+    },
+    {
+      "name": "machete",
+      "status": "passed",
+      "duration_ms": 183,
+      "reason": null,
+      "log": "artifacts/assurance-logs/machete.log"
+    },
+    {
+      "name": "package",
+      "status": "passed",
+      "duration_ms": 2152,
+      "reason": null,
+      "log": "artifacts/assurance-logs/package.log"
+    },
+    {
+      "name": "performance",
+      "status": "passed",
+      "duration_ms": 97,
+      "reason": null,
+      "log": "artifacts/assurance-logs/performance.log"
+    },
+    {
+      "name": "parallel-deterministic",
+      "status": "passed",
+      "duration_ms": 91,
+      "reason": null,
+      "log": "artifacts/assurance-logs/parallel-deterministic.log"
+    },
+    {
+      "name": "serial-parallel-equivalence",
+      "status": "passed",
+      "duration_ms": 95,
+      "reason": null,
+      "log": "artifacts/assurance-logs/serial-parallel-equivalence.log"
+    },
+    {
+      "name": "parallel-recovery",
+      "status": "passed",
+      "duration_ms": 88,
+      "reason": null,
+      "log": "artifacts/assurance-logs/parallel-recovery.log"
+    },
+    {
+      "name": "throughput-metrics",
+      "status": "passed",
+      "duration_ms": 88,
+      "reason": null,
+      "log": "artifacts/assurance-logs/throughput-metrics.log"
+    },
+    {
+      "name": "soak",
+      "status": "passed",
+      "duration_ms": 89,
+      "reason": null,
+      "log": "artifacts/assurance-logs/soak.log"
+    },
+    {
+      "name": "fuzz",
+      "status": "passed",
+      "duration_ms": 89,
+      "reason": null,
+      "log": "artifacts/assurance-logs/fuzz.log"
+    },
+    {
+      "name": "merge-readiness",
+      "status": "passed",
+      "duration_ms": 0,
+      "reason": null,
+      "log": "artifacts/assurance-logs/merge-readiness.log"
+    }
+  ],
+  "economic_hypothesis": "Numerical convergence, recovery, and reproducibility validate implementation behavior; they do not validate the economic hypothesis."
+}

@@ -1,4 +1,13 @@
-#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::derive_partial_eq_without_eq,
+    clippy::many_single_char_names,
+    clippy::missing_errors_doc,
+    clippy::suboptimal_flops,
+    clippy::unreadable_literal,
+    clippy::suspicious_operation_groupings
+)]
+
 use rand::{RngExt, SeedableRng};
 use rand_distr::StandardNormal;
 use serde::{Deserialize, Serialize};
@@ -81,7 +90,7 @@ fn cdf(x: f64) -> f64 {
             + 0.254829592)
             * t
             * (-z * z).exp();
-    0.5 * (1.0 + sign * y)
+    f64::midpoint(1.0, sign * y)
 }
 fn pdf(x: f64) -> f64 {
     (-0.5 * x * x).exp() / (2.0 * PI).sqrt()

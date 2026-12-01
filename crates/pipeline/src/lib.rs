@@ -1,5 +1,4 @@
 //! Monomorphic pipeline contracts: fixed Irish policy variables and testable wave hypotheses.
-#![allow(clippy::all)]
 
 use prv_osint_db::{PolicyObservation, ireland_source_catalog};
 use serde::{Deserialize, Serialize};

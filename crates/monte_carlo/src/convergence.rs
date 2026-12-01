@@ -1,10 +1,13 @@
+// Statistical accumulators intentionally use f64 arithmetic and bounded
+// fixed-size indexing; these are the only numerical exceptions in this module.
 #![allow(
-    clippy::all,
-    clippy::pedantic,
-    clippy::restriction,
-    clippy::nursery,
-    clippy::cargo
+    clippy::cast_precision_loss,
+    clippy::float_cmp,
+    clippy::missing_errors_doc,
+    clippy::needless_range_loop,
+    clippy::suboptimal_flops
 )]
+
 use serde::{Deserialize, Serialize};
 
 const DIM: usize = 8;
@@ -20,7 +23,7 @@ pub struct ConvergenceEstimate {
     pub state_time_points: u64,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct ConvergenceAccumulator {
     count: u64,
     state_time_points: u64,
@@ -30,7 +33,7 @@ pub struct ConvergenceAccumulator {
 }
 
 /// Streaming analytic control-variate estimator. The control has known mean zero.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct ControlVariateAccumulator {
     samples: ConvergenceAccumulator,
     sum_control: [f64; DIM],
@@ -170,6 +173,73 @@ impl ConvergenceAccumulator {
     pub const fn count(&self) -> u64 {
         self.count
     }
+
+    /// Merges an independently computed batch in deterministic coordinator order.
+    pub fn merge(&mut self, other: &Self) -> Result<(), String> {
+        if other.count == 0 {
+            return Ok(());
+        }
+        if self.count == 0 {
+            *self = other.clone();
+            return Ok(());
+        }
+        let left = self.count as f64;
+        let right = other.count as f64;
+        let total = self
+            .count
+            .checked_add(other.count)
+            .ok_or("counter overflow")?;
+        for i in 0..DIM {
+            let delta = other.mean[i] - self.mean[i];
+            self.m2[i] += other.m2[i] + delta * delta * left * right / total as f64;
+            self.mean[i] += delta * right / total as f64;
+            self.finite_count[i] = self.finite_count[i]
+                .checked_add(other.finite_count[i])
+                .ok_or("counter overflow")?;
+        }
+        self.count = total;
+        self.state_time_points = self
+            .state_time_points
+            .checked_add(other.state_time_points)
+            .ok_or("counter overflow")?;
+        Ok(())
+    }
+}
+
+/// Immutable result produced by one batch before the coordinator commits it.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct BatchResult {
+    pub batch_index: u64,
+    pub seed: u64,
+    pub raw: ConvergenceAccumulator,
+    pub control_variate: ControlVariateAccumulator,
+    pub antithetic: ConvergenceAccumulator,
+}
+
+impl BatchResult {
+    pub fn validate(&self, expected_index: u64, expected_seed: u64) -> Result<(), String> {
+        if self.batch_index != expected_index {
+            return Err("batch result out of order".into());
+        }
+        if self.seed != expected_seed {
+            return Err("batch result seed mismatch".into());
+        }
+        Ok(())
+    }
+}
+
+impl ControlVariateAccumulator {
+    /// Merges an independently computed batch in coordinator order.
+    pub fn merge(&mut self, other: &Self) -> Result<(), String> {
+        self.samples.merge(&other.samples)?;
+        for i in 0..DIM {
+            self.sum_control[i] += other.sum_control[i];
+            self.sum_control_sq[i] += other.sum_control_sq[i];
+            self.sum_sample_control[i] += other.sum_sample_control[i];
+            self.sum_sample_sq[i] += other.sum_sample_sq[i];
+        }
+        Ok(())
+    }
 }
 
 #[must_use]
@@ -209,5 +279,33 @@ mod tests {
         let e = a.estimate();
         assert!(e.mean.iter().all(|v| v.is_finite()));
         assert!(e.variance.iter().all(|v| *v >= 0.0 && v.is_finite()));
+    }
+
+    #[test]
+    fn batch_result_round_trips_and_merge_is_stable() {
+        let mut left = ConvergenceAccumulator::new();
+        let mut right = ConvergenceAccumulator::new();
+        left.add([1.0; 8], 2).unwrap();
+        right.add([3.0; 8], 2).unwrap();
+        let mut merged = left.clone();
+        merged.merge(&right).unwrap();
+        let mut direct = ConvergenceAccumulator::new();
+        direct.add([1.0; 8], 2).unwrap();
+        direct.add([3.0; 8], 2).unwrap();
+        assert_eq!(merged.estimate(), direct.estimate());
+        let batch = BatchResult {
+            batch_index: 2,
+            seed: 9,
+            raw: left,
+            control_variate: ControlVariateAccumulator::new(),
+            antithetic: right,
+        };
+        let bytes = serde_json::to_vec(&batch).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<BatchResult>(&bytes).unwrap(),
+            batch
+        );
+        assert!(batch.validate(2, 9).is_ok());
+        assert!(batch.validate(1, 9).is_err());
     }
 }

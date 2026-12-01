@@ -1,4 +1,10 @@
-#![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::must_use_candidate,
+    clippy::suboptimal_flops,
+    clippy::too_many_lines
+)]
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -183,6 +189,6 @@ mod tests {
                 }
             )
             .approved
-        )
+        );
     }
 }

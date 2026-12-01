@@ -16,13 +16,13 @@ name = "run_pipeline"
 path = "examples/run_pipeline.rs"
 
 [dependencies]
-prv-core = { path = "../core", version = "0.2.0" }
-prv-filter = { path = "../filter", version = "0.2.0" }
-prv-monte-carlo = { path = "../monte_carlo", version = "0.2.0" }
-prv-policy = { path = "../policy", version = "0.2.0" }
-prv-data = { path = "../data", version = "0.2.0" }
-prv-evaluation = { path = "../evaluation", version = "0.2.0" }
-prv-pipeline = { path = "../pipeline", version = "0.2.0" }
+prv-core = { path = "../core", version = "0.2.3" }
+prv-filter = { path = "../filter", version = "0.2.3" }
+prv-monte-carlo = { path = "../monte_carlo", version = "0.2.3" }
+prv-policy = { path = "../policy", version = "0.2.3" }
+prv-data = { path = "../data", version = "0.2.3" }
+prv-evaluation = { path = "../evaluation", version = "0.2.3" }
+prv-pipeline = { path = "../pipeline", version = "0.2.3" }
 nalgebra.workspace = true
 clap.workspace = true
 toml_edit.workspace = true
@@ -32,6 +32,7 @@ rand_distr.workspace = true
 chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+rayon.workspace = true
 
 [lints]
 workspace = true

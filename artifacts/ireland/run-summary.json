@@ -1,0 +1,20 @@
+{
+  "runs": [
+    {
+      "vintage": "frozen",
+      "operational_conclusion": "Unsupported",
+      "diagnostic_decision": "Inconclusive",
+      "errors": [
+        "official evidence run failed: RuntimeError: urllib.error.URLError: <urlopen error [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions>"
+      ]
+    },
+    {
+      "vintage": "latest",
+      "operational_conclusion": "Unsupported",
+      "diagnostic_decision": "Inconclusive",
+      "errors": [
+        "official evidence run failed: RuntimeError: urllib.error.URLError: <urlopen error [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions>"
+      ]
+    }
+  ]
+}
