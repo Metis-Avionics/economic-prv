@@ -33,6 +33,7 @@ for attempt in $(seq 1 60); do
 done
 if [[ "$query_ok" != true ]]; then
   echo "Helix query did not become ready after 120 seconds" >&2
+  on_error
   exit 1
 fi
 python3 - <<'PY'
