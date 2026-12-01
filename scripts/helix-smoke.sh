@@ -9,9 +9,32 @@ cleanup() {
     helix logs prv >"$LOG_DIR/helix.log" 2>&1 || true
   fi
 }
+on_error() {
+  status=$?
+  echo "Helix smoke failed (exit $status); diagnostic logs follow:" >&2
+  for log in "$LOG_DIR/start.log" "$LOG_DIR/query.json" "$LOG_DIR/stop.log" "$LOG_DIR/helix.log"; do
+    if [[ -f "$log" ]]; then
+      echo "--- $log ---" >&2
+      sed -n '1,240p' "$log" >&2 || true
+    fi
+  done
+  exit "$status"
+}
+trap on_error ERR
 trap cleanup EXIT
 helix start prv >"$LOG_DIR/start.log" 2>&1
-helix query prv --file examples/helix-query.json >"$LOG_DIR/query.json" 2>&1
+query_ok=false
+for attempt in $(seq 1 30); do
+  if helix query prv --file examples/helix-query.json >"$LOG_DIR/query.json" 2>&1; then
+    query_ok=true
+    break
+  fi
+  sleep 2
+done
+if [[ "$query_ok" != true ]]; then
+  echo "Helix query did not become ready after 60 seconds" >&2
+  exit 1
+fi
 python3 - <<'PY'
 import json
 from pathlib import Path
