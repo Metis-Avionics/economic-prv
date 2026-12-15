@@ -6,7 +6,7 @@ record_seed = true
 record_sample_count = true
 
 [shocks]
-types = ["Demand", "Supply", "Investment", "Geopolitical", "Fiscal", "Migration", "Housing", "Financial"]
+types = ["Demand", "Supply", "Investment", "Geopolitical", "Fiscal", "Migration", "Housing", "Financial", "ForeignInvestment", "CyberAttack", "Trade", "Pandemic"]
 amplitude = "per_spec"
 persistence = "per_spec"
 autocorrelation = "per_spec"

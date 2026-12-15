@@ -1,0 +1,34 @@
+{
+  "id": "ireland-quarterly-evidence-2026-12",
+  "version": "1.0",
+  "jurisdiction": "Ireland",
+  "frequency": "quarterly",
+  "evaluation": {
+    "start_quarter": "2000-Q1",
+    "end_quarter": "latest_fully_released_common_quarter",
+    "horizons": [1, 4, 8],
+    "minimum_training_quarters": 12,
+    "release_vintage": "retrieval-time",
+    "missing_values": "drop_complete_cases"
+  },
+  "variables": [
+    {"variable":"employment","source_id":"cso-lfs","series_id":"LFS_Q1","series_column":"employment","unit":"thousands","transformation":"level","proxy":null},
+    {"variable":"wages","source_id":"cso-earnings","series_id":"EHECS_Q","series_column":"wages","unit":"index","transformation":"percent_change","proxy":null},
+    {"variable":"housing","source_id":"cso-housing","series_id":"HPM_Q","series_column":"housing","unit":"index","transformation":"percent_change","proxy":null},
+    {"variable":"inflation","source_id":"cso-cpi","series_id":"CPI_Q","series_column":"inflation","unit":"percent","transformation":"level","proxy":null},
+    {"variable":"migration","source_id":"cso-population","series_id":"PEA_Q","series_column":"migration","unit":"persons","transformation":"level","proxy":"annual_population_change_disaggregated_to_quarters_by_official_quarterly_population_estimate"},
+    {"variable":"output","source_id":"cso-national-accounts","series_id":"NIE_Q","series_column":"output","unit":"volume_index","transformation":"percent_change","proxy":null},
+    {"variable":"interest_rate","source_id":"ecb-rates","series_id":"ECB_MRO","series_column":"interest_rate","unit":"percent","transformation":"level","proxy":"ECB_main_refinancing_operations_rate"},
+    {"variable":"public_services","source_id":"cso-government","series_id":"PES_Q","series_column":"public_services","unit":"index","transformation":"percent_change","proxy":"general_government_compensation_and_consumption_proxy"}
+  ],
+  "sources": [
+    {"id":"cso-lfs","publisher":"Central Statistics Office","url":"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/LFA01","format":"json-stat"},
+    {"id":"cso-earnings","publisher":"Central Statistics Office","url":"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/EHA03","format":"json-stat"},
+    {"id":"cso-housing","publisher":"Central Statistics Office","url":"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM09","format":"json-stat"},
+    {"id":"cso-cpi","publisher":"Central Statistics Office","url":"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/CPA01","format":"json-stat"},
+    {"id":"cso-population","publisher":"Central Statistics Office","url":"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/PEA01","format":"json-stat"},
+    {"id":"cso-national-accounts","publisher":"Central Statistics Office","url":"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/NIE01","format":"json-stat"},
+    {"id":"ecb-rates","publisher":"European Central Bank","url":"https://data-api.ecb.europa.eu/service/data/FM/M.IE.EUR.4F.MM.EURIBOR3MD?format=csvdata","format":"csv"},
+    {"id":"cso-government","publisher":"Central Statistics Office","url":"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/NAC01","format":"json-stat"}
+  ]
+}

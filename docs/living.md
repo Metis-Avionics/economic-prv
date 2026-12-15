@@ -8,6 +8,7 @@ Research-grade economic simulation with EKF, Monte Carlo, and Spec-and-Go method
 
 ## Architecture
 
+- `crates/assurance` - assurance
 - `crates/cache` - prv-cache
 - `crates/cli` - prv-cli
 - `crates/core` - prv-core
@@ -16,6 +17,9 @@ Research-grade economic simulation with EKF, Monte Carlo, and Spec-and-Go method
 - `crates/filter` - prv-filter
 - `crates/geometry` - prv-geometry
 - `crates/monte_carlo` - prv-monte-carlo
+- `crates/optimizer` - optimizer
+- `crates/osint_db` - osint_db
+- `crates/pipeline` - pipeline
 - `crates/policy` - prv-policy
 
 ## Dependencies

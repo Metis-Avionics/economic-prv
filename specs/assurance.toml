@@ -1,0 +1,34 @@
+name = "prv_assurance_matrix"
+status = "implemented"
+runner = "cargo xtask verify"
+
+[profiles.pr]
+purpose = "deterministic bounded pull-request assurance"
+required = ["contract", "fmt", "check", "clippy", "unit", "doctest", "merge-readiness"]
+scale = "smoke"
+timeout_minutes = 60
+
+[profiles.million]
+purpose = "scheduled recovery and soak evidence"
+required = ["contract", "fmt", "check", "clippy", "unit", "recovery", "durability", "performance", "soak", "package", "merge-readiness"]
+scale = "1000000 paths"
+timeout_minutes = 360
+
+[profiles.hundred_million]
+purpose = "primary operational deterministic assurance profile"
+required = ["contract", "fmt", "check", "clippy", "unit", "parallel-deterministic", "serial-parallel-equivalence", "parallel-recovery", "throughput-metrics", "merge-readiness"]
+scale = "100000000 paths"
+timeout_minutes = 720
+
+[scale.billion]
+batch_paths = 1000000
+resumable = true
+deterministic_seed = true
+merge_gate = false
+
+[evidence]
+json = "artifacts/assurance-report.json"
+markdown = "artifacts/assurance-report.md"
+logs = "artifacts/assurance-logs/{gate}.log"
+statuses = ["passed", "failed", "not_applicable"]
+required_fields = ["schema_version", "generated_at", "profile", "gates", "economic_hypothesis"]

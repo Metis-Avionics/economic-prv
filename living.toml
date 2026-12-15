@@ -7,7 +7,7 @@ remaining = [
     "scripts/check_no_coarse_locks.sh on the chore/coarse-lock-audit branch hard-depends on rg, which the GitHub runner lacks. A missing tool makes the search return empty, and the script then reports files as clean - it fails OPEN. Needs a fail-closed fix and a decision on whose branch it lands",
     "prv-optimizer has no backtracking line search, so step_size must satisfy step_size < 2 / curvature by hand. A violating step is reported as a non-finite objective rather than returned, but a line search would make it robust",
     "Add specs/parallelism.toml for Apalis/Rayon optimization targets (no spec entry → out of scope until added)",
-    "Add specs/helixdb.toml and schema for live HelixDB testing (no spec entry → out of scope until added)",
+    "Run the full 0.2.3 quality gates and generate the reproducible evidence bundle",
 ]
 decisions = [
     { id = "D1", description = "Use virtual workspace with resolver 2", timestamp = "2026-09-20T18:38:20+01:00" },

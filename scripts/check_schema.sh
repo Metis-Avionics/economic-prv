@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check_schema.sh — verify SCHEMA.md labels and edges are reflected in code/docs.
+# check_schema.sh — verify the checked-in HelixDB contract and query agree.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCHEMA="$ROOT/SCHEMA.md"
@@ -12,6 +12,11 @@ for label in "${EXPECTED_LABELS[@]}"; do
     missing=$((missing + 1))
   fi
 done
+if ! grep -q '"type": "read"' "$ROOT/examples/helix-query.json" ||
+   ! grep -q '"label": "SimulationCase"' "$ROOT/examples/helix-query.json"; then
+  echo "helix query contract does not contain the SimulationCase read" >&2
+  missing=$((missing + 1))
+fi
 for edge in "${EXPECTED_EDGES[@]}"; do
   if ! grep -q "$edge" "$SCHEMA"; then
     echo "SCHEMA.md missing edge: $edge" >&2

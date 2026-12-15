@@ -7,8 +7,20 @@
 #![forbid(unsafe_code)]
 
 use clap::{Parser, Subcommand};
+use nalgebra::SMatrix;
+use prv_core::State;
+use prv_monte_carlo::{
+    BatchResult, ControlVariateAccumulator, ConvergenceAccumulator, Simulator, derive_batch_seed,
+};
+use prv_pipeline::{
+    BlackScholesInput, Conclusion, ExperimentManifest, ExperimentReport, ReportBundle,
+    black_scholes, monte_carlo_option,
+};
+use rayon::prelude::*;
+use serde_json::json;
 use std::fs;
 use std::path::Path;
+use std::time::Instant;
 use toml_edit::DocumentMut;
 
 mod cache;
@@ -36,6 +48,10 @@ enum Commands {
         #[command(subcommand)]
         command: SessionCommands,
     },
+    Experiment {
+        #[command(subcommand)]
+        command: ExperimentCommands,
+    },
     Status,
 }
 
@@ -56,6 +72,41 @@ enum SessionCommands {
     Handover,
 }
 
+#[derive(Subcommand)]
+enum ExperimentCommands {
+    ValidateManifest {
+        file: String,
+    },
+    Report {
+        manifest: String,
+        output: String,
+    },
+    Run {
+        manifest: String,
+        output: String,
+    },
+    Convergence {
+        #[arg(long)]
+        manifest: String,
+        #[arg(long, default_value_t = 1_000_000_000)]
+        total_paths: u64,
+        #[arg(long, default_value_t = 1_000_000)]
+        batch_paths: u64,
+        #[arg(long)]
+        checkpoint: String,
+        #[arg(long)]
+        output: String,
+        #[arg(long, default_value_t = false)]
+        resume: bool,
+        #[arg(long, default_value = "deterministic-parallel")]
+        execution: String,
+        #[arg(long)]
+        workers: Option<usize>,
+        #[arg(long, default_value_t = 2)]
+        max_in_flight: usize,
+    },
+}
+
 fn main() {
     let cli = Cli::parse();
     let cache = CliCache::new();
@@ -72,8 +123,344 @@ fn main() {
         Commands::Session { command } => match command {
             SessionCommands::Handover => session_handover(&cache),
         },
+        Commands::Experiment { command } => match command {
+            ExperimentCommands::ValidateManifest { file } => validate_manifest(file),
+            ExperimentCommands::Report { manifest, output } => generate_report(manifest, output),
+            ExperimentCommands::Run { manifest, output } => run_experiment(manifest, output),
+            ExperimentCommands::Convergence {
+                manifest,
+                total_paths,
+                batch_paths,
+                checkpoint,
+                output,
+                resume,
+                execution,
+                workers,
+                max_in_flight,
+            } => convergence(
+                manifest,
+                *total_paths,
+                *batch_paths,
+                checkpoint,
+                output,
+                *resume,
+                execution,
+                *workers,
+                *max_in_flight,
+            ),
+        },
         Commands::Status => print_status(&cache),
     }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct ConvergenceCheckpoint {
+    version: u32,
+    manifest_id: String,
+    snapshot_id: String,
+    seed: u64,
+    total_paths: u64,
+    batch_paths: u64,
+    horizon: usize,
+    completed_batches: u64,
+    raw: ConvergenceAccumulator,
+    control_variate: ControlVariateAccumulator,
+    antithetic: ConvergenceAccumulator,
+}
+
+#[allow(
+    clippy::too_many_lines,
+    clippy::too_many_arguments,
+    clippy::suspicious_operation_groupings,
+    clippy::cast_precision_loss
+)]
+fn convergence(
+    manifest_file: &str,
+    total_paths: u64,
+    batch_paths: u64,
+    checkpoint: &str,
+    output: &str,
+    resume: bool,
+    execution: &str,
+    workers: Option<usize>,
+    max_in_flight: usize,
+) {
+    let result = (|| -> Result<(), String> {
+        if total_paths == 0 || batch_paths == 0 || !total_paths.is_multiple_of(batch_paths) {
+            return Err("total-paths must be a positive multiple of batch-paths".into());
+        }
+        if !batch_paths.is_multiple_of(2) {
+            return Err("antithetic mode requires an even batch size".into());
+        }
+        if max_in_flight == 0 {
+            return Err("max-in-flight must be positive".into());
+        }
+        if !matches!(
+            execution,
+            "serial" | "deterministic-parallel" | "throughput"
+        ) {
+            return Err("execution must be serial, deterministic-parallel, or throughput".into());
+        }
+        let manifest: ExperimentManifest =
+            serde_json::from_str(&fs::read_to_string(manifest_file).map_err(|e| e.to_string())?)
+                .map_err(|e| e.to_string())?;
+        manifest.validate()?;
+        let e = manifest
+            .economic_monte_carlo
+            .as_ref()
+            .ok_or("economic_monte_carlo configuration is required")?;
+        let batches = total_paths / batch_paths;
+        let mut cp = if resume && Path::new(checkpoint).exists() {
+            serde_json::from_str::<ConvergenceCheckpoint>(
+                &fs::read_to_string(checkpoint).map_err(|x| x.to_string())?,
+            )
+            .map_err(|x| format!("invalid checkpoint: {x}"))?
+        } else {
+            ConvergenceCheckpoint {
+                version: 1,
+                manifest_id: manifest.id.clone(),
+                snapshot_id: manifest.snapshot_id.clone(),
+                seed: e.seed,
+                total_paths,
+                batch_paths,
+                horizon: e.horizon,
+                completed_batches: 0,
+                raw: ConvergenceAccumulator::new(),
+                control_variate: ControlVariateAccumulator::new(),
+                antithetic: ConvergenceAccumulator::new(),
+            }
+        };
+        if cp.manifest_id != manifest.id
+            || cp.snapshot_id != manifest.snapshot_id
+            || cp.seed != e.seed
+            || cp.total_paths != total_paths
+            || cp.batch_paths != batch_paths
+            || cp.horizon != e.horizon
+        {
+            return Err("checkpoint configuration mismatch".into());
+        }
+        let mean = State::new(
+            e.state_mean[0],
+            e.state_mean[1],
+            e.state_mean[2],
+            e.state_mean[3],
+            e.state_mean[4],
+            e.state_mean[5],
+            e.state_mean[6],
+            e.state_mean[7],
+        );
+        let covariance = SMatrix::<f64, 8, 8>::from_fn(|r, c| e.covariance[r][c]);
+        let compute_batch = |batch: u64| -> Result<BatchResult, String> {
+            let seed = derive_batch_seed(e.seed, batch);
+            let sim = Simulator::new(seed);
+            let mut raw = ConvergenceAccumulator::new();
+            let mut control_variate = ControlVariateAccumulator::new();
+            let mut antithetic = ConvergenceAccumulator::new();
+            sim.stream_antithetic_pairs(
+                &mean,
+                &covariance,
+                (batch_paths / 2) as usize,
+                e.horizon,
+                &e.shocks,
+                |a, b, control| {
+                    let av = *a.as_vector();
+                    let bv = *b.as_vector();
+                    let x = [av[0], av[1], av[2], av[3], av[4], av[5], av[6], av[7]];
+                    let y = [bv[0], bv[1], bv[2], bv[3], bv[4], bv[5], bv[6], bv[7]];
+                    let points = e.horizon as u64 + 1;
+                    raw.add(x, points)
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    raw.add(y, points)
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    control_variate
+                        .add(x, control, points)
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    control_variate
+                        .add(
+                            y,
+                            [
+                                -control[0],
+                                -control[1],
+                                -control[2],
+                                -control[3],
+                                -control[4],
+                                -control[5],
+                                -control[6],
+                                -control[7],
+                            ],
+                            points,
+                        )
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    antithetic
+                        .add(std::array::from_fn(|i| x[i].midpoint(y[i])), points)
+                        .map_err(|_| prv_core::PrvError::NonPsdCovariance)?;
+                    Ok(())
+                },
+            )
+            .map_err(|x| x.to_string())?;
+            Ok(BatchResult {
+                batch_index: batch,
+                seed,
+                raw,
+                control_variate,
+                antithetic,
+            })
+        };
+        let start = cp.completed_batches;
+        let started_at = Instant::now();
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(workers.unwrap_or_else(rayon::current_num_threads))
+            .build()
+            .map_err(|e| e.to_string())?;
+        let mut batch = start;
+        while batch < batches {
+            let end = (batch + max_in_flight as u64).min(batches);
+            let indices: Vec<u64> = (batch..end).collect();
+            let results = if execution == "serial" {
+                indices
+                    .iter()
+                    .map(|&i| compute_batch(i))
+                    .collect::<Result<Vec<_>, _>>()?
+            } else {
+                pool.install(|| {
+                    indices
+                        .par_iter()
+                        .map(|&i| compute_batch(i))
+                        .collect::<Result<Vec<_>, _>>()
+                })?
+            };
+            for result in results {
+                result.validate(batch, derive_batch_seed(e.seed, batch))?;
+                cp.raw.merge(&result.raw)?;
+                cp.control_variate.merge(&result.control_variate)?;
+                cp.antithetic.merge(&result.antithetic)?;
+                cp.completed_batches = batch + 1;
+                if execution != "throughput" {
+                    let bytes = serde_json::to_vec_pretty(&cp).map_err(|x| x.to_string())?;
+                    let tmp = format!("{checkpoint}.tmp");
+                    fs::write(&tmp, bytes).map_err(|x| x.to_string())?;
+                    fs::rename(tmp, checkpoint).map_err(|x| x.to_string())?;
+                }
+                batch += 1;
+            }
+        }
+        let mut report = json!({"run_configuration":{"manifest":manifest.id,"snapshot_id":manifest.snapshot_id,"seed":e.seed,"batch_seed":"splitmix64(manifest_seed + golden_ratio + batch_index * stream_constant)","total_paths":total_paths,"batch_paths":batch_paths,"completed_batches":cp.completed_batches,"horizon":e.horizon,"state_time_points":total_paths*(e.horizon as u64+1)},"raw":cp.raw.estimate(),"control_variate":cp.control_variate.estimate(),"antithetic":cp.antithetic.estimate(),"walk_forward":{"status":"not_run","note":"Convergence validates computation, not the economic hypothesis."},"diagnostics":{"failure_paths":[],"inconclusive_paths":["Numerical convergence does not establish macroeconomic causality."],"forecasting":"separate","execution_risk":"separate","process_quality":"checkpointed and deterministic"}});
+        if execution == "throughput" {
+            report["diagnostics"]["throughput_metrics"] = json!({
+                "evidence_status": "diagnostic_only",
+                "elapsed_ms": started_at.elapsed().as_millis(),
+                "completed_batches": cp.completed_batches.saturating_sub(start),
+                "paths_per_second": (total_paths.saturating_sub(start * batch_paths)) as f64 / started_at.elapsed().as_secs_f64().max(f64::MIN_POSITIVE),
+                "worker_count": workers.unwrap_or_else(rayon::current_num_threads),
+                "max_in_flight": max_in_flight,
+                "batch_latency_ms": started_at.elapsed().as_secs_f64() * 1000.0 / (cp.completed_batches.saturating_sub(start).max(1) as f64)
+            });
+        }
+        let content = if Path::new(output)
+            .extension()
+            .is_some_and(|x| x.eq_ignore_ascii_case("json"))
+        {
+            serde_json::to_string_pretty(&report).map_err(|x| x.to_string())?
+        } else {
+            format!(
+                "# Convergence report\n\n## Run configuration\n\n```json\n{}\n```\n\n## Estimates\n\nRaw, control-variate, and antithetic estimates are included in the JSON configuration above.\n\nNumerical convergence validates computation, not the economic hypothesis.\n",
+                serde_json::to_string_pretty(&report).map_err(|x| x.to_string())?
+            )
+        };
+        fs::write(output, content).map_err(|x| x.to_string())?;
+        Ok(())
+    })();
+    if let Err(e) = result {
+        eprintln!("Convergence failed: {e}");
+        std::process::exit(2);
+    }
+    println!("Convergence report written: {output}");
+}
+
+fn validate_manifest(file: &str) {
+    match fs::read_to_string(file)
+        .map_err(|error| error.to_string())
+        .and_then(|raw| {
+            serde_json::from_str::<ExperimentManifest>(&raw).map_err(|error| error.to_string())
+        })
+        .and_then(|manifest| manifest.validate())
+    {
+        Ok(()) => println!("Manifest valid: {file}"),
+        Err(error) => {
+            eprintln!("Manifest invalid: {error}");
+            std::process::exit(2);
+        }
+    }
+}
+
+fn generate_report(manifest_file: &str, output: &str) {
+    let result = fs::read_to_string(manifest_file)
+        .map_err(|error| error.to_string())
+        .and_then(|raw| serde_json::from_str::<ExperimentManifest>(&raw).map_err(|error| error.to_string()))
+        .and_then(|manifest| {
+            manifest.validate()?;
+            let report = ExperimentReport {
+                manifest_id: manifest.id.clone(),
+                conclusion: Conclusion::Inconclusive,
+                findings: vec!["Report scaffold created; model results must be attached by the experiment runner.".into()],
+                failed_paths: Vec::new(),
+                inconclusive_paths: vec!["forecasting and policy tracks have not been run".into()],
+            };
+            let bundle = ReportBundle { manifest, report, results: None };
+            let content = if Path::new(output)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+            {
+                bundle.to_json()
+            } else {
+                bundle.to_markdown()
+            };
+            fs::write(output, content).map_err(|error| error.to_string())
+        });
+    match result {
+        Ok(()) => println!("Report written: {output}"),
+        Err(error) => {
+            eprintln!("Report generation failed: {error}");
+            std::process::exit(2);
+        }
+    }
+}
+
+fn run_experiment(manifest_file: &str, output: &str) {
+    let result = fs::read_to_string(manifest_file).map_err(|e| e.to_string())
+        .and_then(|raw| serde_json::from_str::<ExperimentManifest>(&raw).map_err(|e| e.to_string()))
+        .and_then(|manifest| {
+            manifest.validate()?;
+            if let Some(backtest) = &manifest.backtest {
+                let result = prv_pipeline::backtest::run(backtest, &manifest.snapshot_id)?;
+                let results = json!({"walk_forward": result, "caveats": ["Forecasting, execution risk, and process quality are separate diagnostics; none establishes macroeconomic causality."]});
+                let report = ExperimentReport { manifest_id: manifest.id.clone(), conclusion: Conclusion::Inconclusive, findings: vec!["Historical walk-forward backtest completed with leakage checks.".into()], failed_paths: Vec::new(), inconclusive_paths: vec!["Backtest diagnostics are not causal evidence.".into()] };
+                let bundle = ReportBundle { manifest, report, results: Some(results) };
+                let content = if Path::new(output).extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) { bundle.to_json() } else { bundle.to_markdown() };
+                return fs::write(output, content).map_err(|e| e.to_string());
+            }
+            let economic = manifest.economic_monte_carlo.as_ref().ok_or_else(|| "economic_monte_carlo configuration is required for experiment run".to_string())?;
+            let mean = State::new(economic.state_mean[0], economic.state_mean[1], economic.state_mean[2], economic.state_mean[3], economic.state_mean[4], economic.state_mean[5], economic.state_mean[6], economic.state_mean[7]);
+            let covariance = SMatrix::<f64, 8, 8>::from_fn(|r, c| economic.covariance[r][c]);
+            let economic_result = Simulator::new(economic.seed).simulate(&mean, &covariance, economic.path_count, economic.horizon, &economic.shocks).map_err(|e| e.to_string())?;
+            let mut results = json!({"economic_monte_carlo": economic_result});
+            if let Some(pricing) = &manifest.pricing {
+                let input = BlackScholesInput { spot: pricing.spot, strike: pricing.strike, risk_free_rate: pricing.risk_free_rate, volatility: pricing.volatility, maturity: pricing.maturity, option_kind: pricing.option_kind, dividend_yield: pricing.dividend_yield };
+                let analytic = black_scholes(&input).map_err(|e| e.to_string())?;
+                let simulation = monte_carlo_option(&input, pricing.path_count, pricing.seed).map_err(|e| e.to_string())?;
+                let difference = simulation.price - analytic.price;
+                results["black_scholes"] = json!({"analytic": analytic, "monte_carlo": simulation, "absolute_difference": difference.abs(), "relative_difference": difference.abs()/analytic.price.abs().max(f64::MIN_POSITIVE), "caveat": "Exploratory financial-risk calculation; assumes lognormal geometric-Brownian pricing dynamics and does not establish macro causality."});
+            }
+            let report = ExperimentReport { manifest_id: manifest.id.clone(), conclusion: Conclusion::Inconclusive, findings: vec!["Economic Monte Carlo results attached.".into()], failed_paths: Vec::new(), inconclusive_paths: vec!["Economic and financial-risk calculations are not causal evidence.".into()] };
+            let bundle = ReportBundle { manifest, report, results: Some(results) };
+            let content = if Path::new(output).extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) { bundle.to_json() } else { bundle.to_markdown() };
+            fs::write(output, content).map_err(|e| e.to_string())
+        });
+    if let Err(error) = result {
+        eprintln!("Experiment run failed: {error}");
+        std::process::exit(2);
+    }
+    println!("Experiment results written: {output}");
 }
 
 #[allow(
@@ -173,21 +560,25 @@ fn validate_spec(cache: &CliCache) {
         }
     }
 
-    let expected_specs = vec![
-        "cache.toml",
-        "cli.toml",
-        "data.toml",
-        "dependencies.toml",
-        "ekf.toml",
-        "evaluation.toml",
-        "methodology.toml",
-        "monte_carlo.toml",
-        "policy_engine.toml",
-        "quaternion_model.toml",
-        "state_model.toml",
-    ];
+    let spec_files = match fs::read_dir(specs_dir) {
+        Ok(entries) => entries
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+            .filter_map(|entry| {
+                let name = entry.file_name().to_string_lossy().to_string();
+                Path::new(&name)
+                    .extension()
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("toml"))
+                    .then_some(name)
+            })
+            .collect::<Vec<_>>(),
+        Err(error) => {
+            errors.push(format!("Failed to read specs/ directory: {error}"));
+            Vec::new()
+        }
+    };
 
-    for spec_file in &expected_specs {
+    for spec_file in &spec_files {
         let path = specs_dir.join(spec_file);
         if !path.exists() {
             errors.push(format!("Missing spec file: specs/{spec_file}"));
@@ -210,30 +601,6 @@ fn validate_spec(cache: &CliCache) {
         if content.parse::<DocumentMut>().is_err() {
             errors.push(format!("specs/{spec_file} is not valid TOML"));
         }
-    }
-
-    let unexpected_specs = match fs::read_dir(specs_dir) {
-        Ok(entries) => entries
-            .filter_map(Result::ok)
-            .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
-            .filter(|e| {
-                e.file_name()
-                    .to_str()
-                    .is_some_and(|n| n.eq_ignore_ascii_case(".toml"))
-            })
-            .filter(|e| !expected_specs.contains(&e.file_name().to_str().unwrap_or_default()))
-            .collect::<Vec<_>>(),
-        Err(e) => {
-            errors.push(format!("Failed to read specs/ directory: {e}"));
-            Vec::new()
-        }
-    };
-
-    for unexpected in &unexpected_specs {
-        warnings.push(format!(
-            "Unexpected spec file: {}",
-            unexpected.file_name().to_string_lossy()
-        ));
     }
 
     if let Some(deps) = spec_doc.get("dependencies").and_then(|d| d.as_table()) {

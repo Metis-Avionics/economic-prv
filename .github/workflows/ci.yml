@@ -37,6 +37,41 @@ jobs:
       - name: cargo fmt check
         run: cargo fmt --all -- --check
 
+      - name: Install cargo-deny
+        run: |
+          if ! command -v cargo-deny >/dev/null 2>&1; then
+            cargo install cargo-deny --locked
+          fi
+
+      - name: Install cargo-machete
+        run: |
+          required_version="0.9.2"
+          installed_version="$(cargo machete --version 2>/dev/null || true)"
+          if [[ "$installed_version" != "$required_version" ]]; then
+            cargo install cargo-machete --version "$required_version" --locked --force
+          fi
+          test "$(cargo machete --version)" = "$required_version"
+
+      - name: PRV assurance matrix
+        run: cargo xtask verify --profile pr
+
+      - name: Publish assurance report to pull request
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prv-assurance-report-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            artifacts/assurance-report.json
+            artifacts/assurance-report.md
+            artifacts/assurance-logs/
+            artifacts/100m/report.json
+            artifacts/100m/checkpoint.json
+
+      - name: TETANUS contract inventory
+        run: python3 scripts/check_contracts.py
+
       - name: cargo clippy
         run: cargo clippy --workspace --all-targets
 
@@ -52,23 +87,8 @@ jobs:
       - name: Coarse lock audit (DashMap policy)
         run: bash scripts/check_no_coarse_locks.sh
 
-      - name: Install cargo-deny
-        run: |
-          if ! command -v cargo-deny >/dev/null 2>&1; then
-            cargo install cargo-deny --locked
-          fi
-
       - name: cargo deny check
         run: cargo deny check
-
-      - name: Install cargo-machete
-        run: |
-          required_version="0.9.2"
-          installed_version="$(cargo machete --version 2>/dev/null || true)"
-          if [[ "$installed_version" != "$required_version" ]]; then
-            cargo install cargo-machete --version "$required_version" --locked --force
-          fi
-          test "$(cargo machete --version)" = "$required_version"
 
       - name: cargo machete — unused dependency gate
         run: cargo machete --skip-target-dir
@@ -78,11 +98,22 @@ jobs:
         run: |
           VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*= *"//;s/".*//')
           echo "Verifying crates.io availability for version $VERSION"
-          for crate in prv-core prv-cache prv-filter prv-geometry prv-monte-carlo prv-policy prv-data prv-evaluation prv-cli; do
+          for crate in prv-core prv-cache prv-filter prv-geometry prv-monte-carlo prv-policy prv-data prv-evaluation prv-optimizer prv-cli; do
             echo "Checking $crate $VERSION..."
             cargo search "$crate" --limit 1 | grep -q "$crate = \"$VERSION\"" || {
               echo "::error::$crate $VERSION not found on crates.io"
               exit 1
             }
           done
-          echo "All 9 workspace crates verified on crates.io at version $VERSION"
+          echo "All 10 workspace crates verified on crates.io at version $VERSION"
+
+  helix-smoke:
+    name: HelixDB schema and round-trip smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Helix CLI
+        run: curl -sSL "https://install.helix-db.com" | bash
+      - name: Start, query, and stop HelixDB
+        run: bash scripts/helix-smoke.sh

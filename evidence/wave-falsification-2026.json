@@ -1,0 +1,298 @@
+{
+  "manifest": {
+    "id": "wave-falsification-adversarial-2026",
+    "version": "1",
+    "state_vector": [
+      "value"
+    ],
+    "training_window": 12,
+    "holdout_window": 8,
+    "horizons": [
+      1,
+      4
+    ],
+    "frequency_grid": [
+      0.1,
+      0.25,
+      0.5
+    ],
+    "mode_counts": [
+      1
+    ],
+    "model_families": [
+      "wave",
+      "persistence",
+      "rolling_mean"
+    ],
+    "snapshot_id": "wave-falsification-adversarial-snapshot-2026",
+    "economic_monte_carlo": null,
+    "pricing": null,
+    "backtest": {
+      "csv_path": "examples/wave-falsification.csv",
+      "timestamp_column": "timestamp",
+      "observation_columns": [
+        "value",
+        "aux"
+      ],
+      "frequency": "monthly",
+      "initial_training_window": 12,
+      "forecast_horizon": 1,
+      "rolling_step": 1,
+      "fixed_window": null,
+      "seed": 2026,
+      "governor": null
+    }
+  },
+  "report": {
+    "manifest_id": "wave-falsification-adversarial-2026",
+    "conclusion": "Inconclusive",
+    "findings": [
+      "Historical walk-forward backtest completed with leakage checks."
+    ],
+    "failed_paths": [],
+    "inconclusive_paths": [
+      "Backtest diagnostics are not causal evidence."
+    ]
+  },
+  "results": {
+    "caveats": [
+      "Forecasting, execution risk, and process quality are separate diagnostics; none establishes macroeconomic causality."
+    ],
+    "walk_forward": {
+      "failed_paths": [],
+      "origins": [
+        {
+          "forecast": 1.0999999999999999,
+          "governor": null,
+          "innovation": 2.7,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 3.8,
+          "posterior_mean": 1.0999999999999999,
+          "posterior_variance": 0.043333333333333335,
+          "timestamp": "2001-01"
+        },
+        {
+          "forecast": 1.3076923076923077,
+          "governor": null,
+          "innovation": 2.092307692307692,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 3.4,
+          "posterior_mean": 1.3076923076923077,
+          "posterior_variance": 0.07980276134122288,
+          "timestamp": "2001-02"
+        },
+        {
+          "forecast": 1.457142857142857,
+          "governor": null,
+          "innovation": 2.5428571428571427,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.0,
+          "posterior_mean": 1.457142857142857,
+          "posterior_variance": 0.09073783359497645,
+          "timestamp": "2001-03"
+        },
+        {
+          "forecast": 1.6266666666666665,
+          "governor": null,
+          "innovation": 1.9733333333333336,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 3.6,
+          "posterior_mean": 1.6266666666666665,
+          "posterior_variance": 0.10737777777777777,
+          "timestamp": "2001-04"
+        },
+        {
+          "forecast": 1.75,
+          "governor": null,
+          "innovation": 2.45,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.2,
+          "posterior_mean": 1.75,
+          "posterior_variance": 0.10916666666666666,
+          "timestamp": "2001-05"
+        },
+        {
+          "forecast": 1.8941176470588237,
+          "governor": null,
+          "innovation": 1.9058823529411761,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 3.8,
+          "posterior_mean": 1.8941176470588237,
+          "posterior_variance": 0.11709342560553633,
+          "timestamp": "2001-06"
+        },
+        {
+          "forecast": 2.0,
+          "governor": null,
+          "innovation": 2.4000000000000004,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.4,
+          "posterior_mean": 2.0,
+          "posterior_variance": 0.11529411764705884,
+          "timestamp": "2001-07"
+        },
+        {
+          "forecast": 2.126315789473684,
+          "governor": null,
+          "innovation": 1.8736842105263158,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.0,
+          "posterior_mean": 2.126315789473684,
+          "posterior_variance": 0.11911357340720226,
+          "timestamp": "2001-08"
+        },
+        {
+          "forecast": 2.2199999999999998,
+          "governor": null,
+          "innovation": 2.38,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.6,
+          "posterior_mean": 2.2199999999999998,
+          "posterior_variance": 0.11597894736842107,
+          "timestamp": "2001-09"
+        },
+        {
+          "forecast": 2.3333333333333335,
+          "governor": null,
+          "innovation": 1.8666666666666667,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.2,
+          "posterior_mean": 2.3333333333333335,
+          "posterior_variance": 0.11777777777777779,
+          "timestamp": "2001-10"
+        },
+        {
+          "forecast": 2.4181818181818184,
+          "governor": null,
+          "innovation": 2.3818181818181814,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.8,
+          "posterior_mean": 2.4181818181818184,
+          "posterior_variance": 0.11426997245179062,
+          "timestamp": "2001-11"
+        },
+        {
+          "forecast": 2.5217391304347827,
+          "governor": null,
+          "innovation": 1.8782608695652177,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.4,
+          "posterior_mean": 2.5217391304347827,
+          "posterior_variance": 0.1150575700292146,
+          "timestamp": "2001-12"
+        },
+        {
+          "forecast": 2.6,
+          "governor": null,
+          "innovation": 2.4,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 5.0,
+          "posterior_mean": 2.6,
+          "posterior_variance": 0.11159420289855072,
+          "timestamp": "2002-01"
+        },
+        {
+          "forecast": 2.696,
+          "governor": null,
+          "innovation": 1.9039999999999995,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.6,
+          "posterior_mean": 2.696,
+          "posterior_variance": 0.11188266666666666,
+          "timestamp": "2002-02"
+        },
+        {
+          "forecast": 2.769230769230769,
+          "governor": null,
+          "innovation": 2.430769230769231,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 5.2,
+          "posterior_mean": 2.769230769230769,
+          "posterior_variance": 0.10863905325443787,
+          "timestamp": "2002-03"
+        },
+        {
+          "forecast": 2.859259259259259,
+          "governor": null,
+          "innovation": 1.9407407407407407,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 4.8,
+          "posterior_mean": 2.859259259259259,
+          "posterior_variance": 0.10869684499314129,
+          "timestamp": "2002-04"
+        },
+        {
+          "forecast": 2.9285714285714284,
+          "governor": null,
+          "innovation": 2.471428571428572,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 5.4,
+          "posterior_mean": 2.9285714285714284,
+          "posterior_variance": 0.1057369614512472,
+          "timestamp": "2002-05"
+        },
+        {
+          "forecast": 3.013793103448276,
+          "governor": null,
+          "innovation": 1.986206896551724,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 5.0,
+          "posterior_mean": 3.013793103448276,
+          "posterior_variance": 0.10570749108204516,
+          "timestamp": "2002-06"
+        },
+        {
+          "forecast": 3.08,
+          "governor": null,
+          "innovation": 2.5199999999999996,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 5.6,
+          "posterior_mean": 3.08,
+          "posterior_variance": 0.10304367816091957,
+          "timestamp": "2002-07"
+        },
+        {
+          "forecast": 3.161290322580645,
+          "governor": null,
+          "innovation": 2.038709677419355,
+          "leakage_check": "passed: training ends before forecast origin",
+          "observed": 5.2,
+          "posterior_mean": 3.161290322580645,
+          "posterior_variance": 0.10300381546999653,
+          "timestamp": "2002-08"
+        }
+      ],
+      "quality": {
+        "capability": {
+          "cp": null,
+          "cpk": null,
+          "pp": null,
+          "ppk": null
+        },
+        "checks": [
+          {
+            "detail": "32 of 32 samples finite",
+            "name": "finite_samples",
+            "status": "Pass"
+          },
+          {
+            "detail": "32 finite samples",
+            "name": "sample_size",
+            "status": "Pass"
+          }
+        ],
+        "mean": 3.225,
+        "pareto": [],
+        "quantiles": [
+          1.6,
+          4.0,
+          4.6
+        ],
+        "variance": 3.2200000000000006
+      },
+      "rmse": 2.223772790450701,
+      "seed": 2026,
+      "snapshot_id": "wave-falsification-adversarial-snapshot-2026"
+    }
+  }
+}

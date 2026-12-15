@@ -1,0 +1,17 @@
+[package]
+name = "prv-osint-db"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Typed, provenance-first OSINT and policy-source records for PRV"
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+daf-core.workspace = true
+
+[lints]
+workspace = true

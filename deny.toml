@@ -34,6 +34,9 @@ ignore = [
     # No known exploit path; only used in sled's internal in-memory maps.
     # Reassess when sled / thesix switches to rustc-hash.
     { id = "RUSTSEC-2025-0057", reason = "unmaintained advisory; sled-internal hashing only, no attacker-controlled hash input | path: prv-cache -> thesix -> sled -> fxhash | reassess when sled swaps to rustc-hash" },
+    # Unmaintained-status advisory only; reassess when all workspace and
+    # transitive consumers support a maintained compatible time crate.
+    { id = "RUSTSEC-2026-0543", reason = "chrono is used for parsing and timestamps, with no unsafe deserialization or security boundary | path: prv-core/prv-data/prv-policy/prv-pipeline -> chrono | reassess when workspace and daf-core/thesix consumers support a maintained replacement" },
 ]
 
 [licenses]

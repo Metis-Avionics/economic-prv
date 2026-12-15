@@ -1,0 +1,9 @@
+# Authoritative HelixDB contract for the PRV graph projection.
+[helixdb]
+instance = "prv"
+config = "helix.toml"
+query = "examples/helix-query.json"
+schema = "SCHEMA.md"
+required_labels = ["SimulationCase", "StateVector", "ShockSpec", "MonteCarloPath", "PolicyDecision", "EvaluationResult"]
+required_edges = ["HAS_STATE", "SHOCKED_WITH", "SIMULATED", "POLICY_APPLIED", "EVALUATED_AS"]
+local_runtime = "Docker or Podman"

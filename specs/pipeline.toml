@@ -1,0 +1,21 @@
+[pipeline]
+crate = "prv-pipeline"
+domain = "Ireland"
+variables = ["employment", "wages", "housing", "inflation", "migration", "output", "interest_rate", "public_services"]
+
+[wave_hypothesis]
+status = "falsifiable_research_hypothesis"
+requires_out_of_sample_comparison = true
+requires_non_wave_baseline = true
+never_claims = ["the economy is literally a quantum wave function", "policy effects are causal from source text alone"]
+representation = "quantum-inspired classical coupled modes; q=hf is not used as economic validation"
+requires_cross_variable_coupling_test = true
+requires_complexity_penalty = true
+requires_classical_baselines = ["seasonal_naive", "VAR", "ETS_or_ARIMA", "linear_state_space"]
+
+[policy_engine]
+requires_source_provenance = true
+requires_effective_dates = true
+fail_closed_on_missing_confidence = true
+policy_engine = "IrishPolicyEngine"
+source_fixture = "examples/ireland-policy-sources.json"

@@ -1,0 +1,3 @@
+name = "closed_loop_historical_backtesting"
+status = "implemented"
+contract = "Leakage-safe historical replay, execution-risk governance, and structured statistical-control diagnostics."

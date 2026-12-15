@@ -1,0 +1,8 @@
+[osint_db]
+crate = "prv-osint-db"
+purpose = "Provenance-first public-source records; never treats an uncited claim as law or causal evidence"
+monomorphic_domain = "Irish economic policy variables and dated public sources"
+required_fields = ["publisher", "url", "jurisdiction", "kind", "published", "effective_from", "retrieved", "content_hash"]
+initial_catalog = "ireland_source_catalog()"
+ingest_policy = "store source URL, retrieval date, effective dates, and content hash before deriving observations"
+ingest_command = "powershell -File scripts/ingest-ireland-sources.ps1"
