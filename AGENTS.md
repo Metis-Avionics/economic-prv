@@ -1,5 +1,16 @@
 # Working with this HelixDB project
 
+> **Git hooks are authored, not automatic.** `.githooks/{pre-commit,pre-push}`
+> run the assurance matrix (`cargo xtask verify`: the `pr` fast lane per
+> commit, the full `million` matrix per push), but git only uses them after a
+> per-clone bootstrap (git config is not tracked):
+>
+> ```bash
+> cargo xtask setup-hooks
+> ```
+>
+> `--no-verify` is an emergency path; a bypassed push is escalated to the user.
+
 This project uses [HelixDB](https://docs.helix-db.com). `helix.toml` holds the project
 config; `.helix/` holds instance state (gitignored). The full docs index for agents is at
 <https://docs.helix-db.com/llms.txt>.

@@ -52,8 +52,12 @@ jobs:
           fi
           test "$(cargo machete --version)" = "$required_version"
 
+      # The assurance matrix runs the million profile: before the closeout
+      # wave the profile flag selected nothing and every profile ran the same
+      # list, so CI coverage is materially unchanged — the pr fast subset is
+      # the commit-time lane (.githooks/pre-commit).
       - name: PRV assurance matrix
-        run: cargo xtask verify --profile pr
+        run: cargo xtask verify --profile million
 
       - name: Publish assurance report to pull request
         if: always()

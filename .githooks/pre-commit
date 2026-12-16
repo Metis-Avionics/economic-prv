@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
+# The commit-time fast lane (profile pr): contract + boundary inventory +
+# fmt/check/clippy/unit/doctest/deny/machete. The full matrix (with the
+# soak/fuzz-class and parallel-class scopes) is the pre-push scope —
+# .githooks/pre-push (profile million), per PRV-G3.
+#
+# Wire per clone: cargo xtask setup-hooks  (runs: git config core.hooksPath .githooks)
 set -euo pipefail
 
 cargo xtask verify --profile pr
-

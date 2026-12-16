@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
+# The FULL matrix (profile million): soak/fuzz-class scopes and the
+# parallel-classes gates ride the pre-push scope, per PRV-G3. The commit-time
+# fast lane is .githooks/pre-commit (profile pr).
+#
+# Wire per clone: cargo xtask setup-hooks  (runs: git config core.hooksPath .githooks)
 set -euo pipefail
 
-cargo xtask verify --profile pr
-
+cargo xtask verify --profile million
