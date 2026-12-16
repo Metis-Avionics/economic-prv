@@ -24,16 +24,6 @@ yanked = "warn"
 ignore = [
     # Format (cargo-deny v2):
     #   { id = "RUSTSEC-XXXX-NNNN", reason = "why | not-exploitable | path | reassess" },
-    # RUSTSEC-2024-0384: `instant` unmaintained, reached only via sled -> parking_lot.
-    # PRV's cache layer (thesix -> sled) does not take attacker-controlled
-    # timing inputs; the unmaintained-status advisory has no known exploit
-    # path in this workspace. Reassess when sled swaps parking_lot or
-    # thesix replaces its sled backend.
-    { id = "RUSTSEC-2024-0384", reason = "unmaintained advisory; reached only via thesix -> sled -> parking_lot (no attacker-controlled timing) | path: prv-cache -> thesix -> sled -> parking_lot -> instant | reassess when sled replaces parking_lot or thesix drops sled" },
-    # RUSTSEC-2025-0057: `fxhash` unmaintained; sled's internal hash function.
-    # No known exploit path; only used in sled's internal in-memory maps.
-    # Reassess when sled / thesix switches to rustc-hash.
-    { id = "RUSTSEC-2025-0057", reason = "unmaintained advisory; sled-internal hashing only, no attacker-controlled hash input | path: prv-cache -> thesix -> sled -> fxhash | reassess when sled swaps to rustc-hash" },
     # Unmaintained-status advisory only; reassess when all workspace and
     # transitive consumers support a maintained compatible time crate.
     { id = "RUSTSEC-2026-0543", reason = "chrono is used for parsing and timestamps, with no unsafe deserialization or security boundary | path: prv-core/prv-data/prv-policy/prv-pipeline -> chrono | reassess when workspace and daf-core/thesix consumers support a maintained replacement" },
