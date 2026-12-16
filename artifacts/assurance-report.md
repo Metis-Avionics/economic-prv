@@ -4,32 +4,32 @@ Profile: `pr`
 
 | Gate | Status | Duration |
 |---|---|---:|
-| `contract` | `passed` | 232 ms |
+| `contract` | `passed` | 721 ms |
 | `acid-cia-saga-enqueue-boundaries` | `passed` | 0 ms |
-| `fmt` | `passed` | 212 ms |
-| `check` | `passed` | 168 ms |
-| `clippy` | `passed` | 291 ms |
-| `unit` | `passed` | 1487 ms |
-| `negative` | `passed` | 151 ms |
-| `property` | `passed` | 129 ms |
-| `concurrency` | `passed` | 126 ms |
-| `loom` | `passed` | 88 ms |
-| `fault-injection` | `passed` | 85 ms |
-| `recovery` | `passed` | 84 ms |
-| `durability` | `passed` | 89 ms |
-| `security` | `passed` | 108 ms |
-| `backends` | `passed` | 89 ms |
-| `doctest` | `passed` | 971 ms |
-| `deny` | `passed` | 1094 ms |
-| `machete` | `passed` | 133 ms |
-| `package` | `passed` | 2475 ms |
-| `performance` | `passed` | 111 ms |
-| `parallel-deterministic` | `passed` | 92 ms |
-| `serial-parallel-equivalence` | `passed` | 96 ms |
-| `parallel-recovery` | `passed` | 142 ms |
-| `throughput-metrics` | `passed` | 107 ms |
-| `soak` | `passed` | 130 ms |
-| `fuzz` | `passed` | 108 ms |
+| `fmt` | `passed` | 611 ms |
+| `check` | `passed` | 226406 ms |
+| `clippy` | `passed` | 296770 ms |
+| `unit` | `passed` | 473238 ms |
+| `negative` | `passed` | 312469 ms |
+| `property` | `passed` | 101243 ms |
+| `concurrency` | `passed` | 38092 ms |
+| `loom` | `passed` | 240513 ms |
+| `fault-injection` | `passed` | 140712 ms |
+| `recovery` | `passed` | 249208 ms |
+| `durability` | `passed` | 141537 ms |
+| `security` | `passed` | 105599 ms |
+| `backends` | `passed` | 396344 ms |
+| `doctest` | `passed` | 63564 ms |
+| `deny` | `passed` | 4926 ms |
+| `machete` | `passed` | 2470 ms |
+| `package` | `passed` | 11049 ms |
+| `performance` | `passed` | 287108 ms |
+| `parallel-deterministic` | `passed` | 176822 ms |
+| `serial-parallel-equivalence` | `passed` | 129032 ms |
+| `parallel-recovery` | `passed` | 282332 ms |
+| `throughput-metrics` | `passed` | 86157 ms |
+| `soak` | `passed` | 254741 ms |
+| `fuzz` | `passed` | 180786 ms |
 | `merge-readiness` | `passed` | 0 ms |
 
 Numerical assurance validates implementation behavior, not the economic hypothesis.

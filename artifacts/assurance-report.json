@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T18:23:37.886440+00:00",
+  "generated_at": "2026-12-16T02:32:44.315945103+00:00",
   "profile": "pr",
   "gates": [
     {
       "name": "contract",
       "status": "passed",
-      "duration_ms": 232,
+      "duration_ms": 721,
       "reason": null,
       "log": "artifacts/assurance-logs/contract.log"
     },
@@ -20,168 +20,168 @@
     {
       "name": "fmt",
       "status": "passed",
-      "duration_ms": 212,
+      "duration_ms": 611,
       "reason": null,
       "log": "artifacts/assurance-logs/fmt.log"
     },
     {
       "name": "check",
       "status": "passed",
-      "duration_ms": 168,
+      "duration_ms": 226406,
       "reason": null,
       "log": "artifacts/assurance-logs/check.log"
     },
     {
       "name": "clippy",
       "status": "passed",
-      "duration_ms": 291,
+      "duration_ms": 296770,
       "reason": null,
       "log": "artifacts/assurance-logs/clippy.log"
     },
     {
       "name": "unit",
       "status": "passed",
-      "duration_ms": 1487,
+      "duration_ms": 473238,
       "reason": null,
       "log": "artifacts/assurance-logs/unit.log"
     },
     {
       "name": "negative",
       "status": "passed",
-      "duration_ms": 151,
+      "duration_ms": 312469,
       "reason": null,
       "log": "artifacts/assurance-logs/negative.log"
     },
     {
       "name": "property",
       "status": "passed",
-      "duration_ms": 129,
+      "duration_ms": 101243,
       "reason": null,
       "log": "artifacts/assurance-logs/property.log"
     },
     {
       "name": "concurrency",
       "status": "passed",
-      "duration_ms": 126,
+      "duration_ms": 38092,
       "reason": null,
       "log": "artifacts/assurance-logs/concurrency.log"
     },
     {
       "name": "loom",
       "status": "passed",
-      "duration_ms": 88,
+      "duration_ms": 240513,
       "reason": null,
       "log": "artifacts/assurance-logs/loom.log"
     },
     {
       "name": "fault-injection",
       "status": "passed",
-      "duration_ms": 85,
+      "duration_ms": 140712,
       "reason": null,
       "log": "artifacts/assurance-logs/fault-injection.log"
     },
     {
       "name": "recovery",
       "status": "passed",
-      "duration_ms": 84,
+      "duration_ms": 249208,
       "reason": null,
       "log": "artifacts/assurance-logs/recovery.log"
     },
     {
       "name": "durability",
       "status": "passed",
-      "duration_ms": 89,
+      "duration_ms": 141537,
       "reason": null,
       "log": "artifacts/assurance-logs/durability.log"
     },
     {
       "name": "security",
       "status": "passed",
-      "duration_ms": 108,
+      "duration_ms": 105599,
       "reason": null,
       "log": "artifacts/assurance-logs/security.log"
     },
     {
       "name": "backends",
       "status": "passed",
-      "duration_ms": 89,
+      "duration_ms": 396344,
       "reason": null,
       "log": "artifacts/assurance-logs/backends.log"
     },
     {
       "name": "doctest",
       "status": "passed",
-      "duration_ms": 971,
+      "duration_ms": 63564,
       "reason": null,
       "log": "artifacts/assurance-logs/doctest.log"
     },
     {
       "name": "deny",
       "status": "passed",
-      "duration_ms": 1094,
+      "duration_ms": 4926,
       "reason": null,
       "log": "artifacts/assurance-logs/deny.log"
     },
     {
       "name": "machete",
       "status": "passed",
-      "duration_ms": 133,
+      "duration_ms": 2470,
       "reason": null,
       "log": "artifacts/assurance-logs/machete.log"
     },
     {
       "name": "package",
       "status": "passed",
-      "duration_ms": 2475,
+      "duration_ms": 11049,
       "reason": null,
       "log": "artifacts/assurance-logs/package.log"
     },
     {
       "name": "performance",
       "status": "passed",
-      "duration_ms": 111,
+      "duration_ms": 287108,
       "reason": null,
       "log": "artifacts/assurance-logs/performance.log"
     },
     {
       "name": "parallel-deterministic",
       "status": "passed",
-      "duration_ms": 92,
+      "duration_ms": 176822,
       "reason": null,
       "log": "artifacts/assurance-logs/parallel-deterministic.log"
     },
     {
       "name": "serial-parallel-equivalence",
       "status": "passed",
-      "duration_ms": 96,
+      "duration_ms": 129032,
       "reason": null,
       "log": "artifacts/assurance-logs/serial-parallel-equivalence.log"
     },
     {
       "name": "parallel-recovery",
       "status": "passed",
-      "duration_ms": 142,
+      "duration_ms": 282332,
       "reason": null,
       "log": "artifacts/assurance-logs/parallel-recovery.log"
     },
     {
       "name": "throughput-metrics",
       "status": "passed",
-      "duration_ms": 107,
+      "duration_ms": 86157,
       "reason": null,
       "log": "artifacts/assurance-logs/throughput-metrics.log"
     },
     {
       "name": "soak",
       "status": "passed",
-      "duration_ms": 130,
+      "duration_ms": 254741,
       "reason": null,
       "log": "artifacts/assurance-logs/soak.log"
     },
     {
       "name": "fuzz",
       "status": "passed",
-      "duration_ms": 108,
+      "duration_ms": 180786,
       "reason": null,
       "log": "artifacts/assurance-logs/fuzz.log"
     },
