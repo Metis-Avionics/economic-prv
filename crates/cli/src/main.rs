@@ -749,7 +749,6 @@ fn update_living(cache: &CliCache) {
          {}\n\n\
          ## Dependencies\n\n\
          - thesix 0.2 (data-access-and-cache-abstraction)\n\
-         - themql-runtime 0.1 (message-query-and-dispatch)\n\
          - nalgebra 0.35, ndarray 0.17, rand 0.10, rand_distr 0.6, statrs 0.19\n\
          - serde 1, thiserror 2, clap 4, csv 1.3, chrono 0.4\n",
         crate_descriptions.join("\n")
