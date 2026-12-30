@@ -52,7 +52,6 @@ This wires `DataLoader` → `Ekf` → `Simulator` → `PolicyEngine` → `Evalua
 - `clap` — argument parsing
 - `toml_edit` — TOML manipulation
 - `thesix` — data access and cache abstraction
-- `themql-core` / `themql-runtime` — message query and dispatch
 
 ## License
 

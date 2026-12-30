@@ -749,7 +749,6 @@ fn update_living(cache: &CliCache) {
          {}\n\n\
          ## Dependencies\n\n\
          - thesix 0.2 (data-access-and-cache-abstraction)\n\
-         - themql-runtime 0.1 (message-query-and-dispatch)\n\
          - nalgebra 0.35, ndarray 0.17, rand 0.10, rand_distr 0.6, statrs 0.19\n\
          - serde 1, thiserror 2, clap 4, csv 1.3, chrono 0.4\n",
         crate_descriptions.join("\n")
@@ -933,4 +932,90 @@ fn print_status(cache: &CliCache) {
     println!("Crates: core, filter, monte_carlo, policy, geometry, data, evaluation, cli");
     println!("Specs loaded from: specs/*.toml");
     println!("Living docs: docs/living.md, docs/changelog.md, docs/session.md, docs/handover.md");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_and_spec_commands_parse() {
+        let cli = Cli::try_parse_from(["prv-cli", "status"]).unwrap();
+        assert!(matches!(cli.command, Commands::Status));
+        let cli = Cli::try_parse_from(["prv-cli", "spec", "validate"]).unwrap();
+        assert!(matches!(
+            cli.command,
+            Commands::Spec {
+                command: SpecCommands::Validate
+            }
+        ));
+    }
+
+    #[test]
+    fn convergence_defaults_are_the_recorded_harness_defaults() {
+        let cli = Cli::try_parse_from([
+            "prv-cli",
+            "experiment",
+            "convergence",
+            "--manifest",
+            "m.toml",
+            "--checkpoint",
+            "c.json",
+            "--output",
+            "o.json",
+        ])
+        .unwrap();
+        let Commands::Experiment {
+            command:
+                ExperimentCommands::Convergence {
+                    total_paths,
+                    batch_paths,
+                    resume,
+                    execution,
+                    workers,
+                    max_in_flight,
+                    ..
+                },
+        } = cli.command
+        else {
+            panic!("expected convergence command");
+        };
+        assert_eq!(total_paths, 1_000_000_000);
+        assert_eq!(batch_paths, 1_000_000);
+        assert!(!resume);
+        assert_eq!(execution, "deterministic-parallel");
+        assert_eq!(workers, None);
+        assert_eq!(max_in_flight, 2);
+    }
+
+    #[test]
+    fn unknown_commands_and_missing_args_are_rejected() {
+        assert!(Cli::try_parse_from(["prv-cli", "bogus"]).is_err());
+        assert!(Cli::try_parse_from(["prv-cli", "experiment", "convergence"]).is_err());
+    }
+
+    #[test]
+    fn convergence_checkpoint_serde_roundtrips() {
+        let checkpoint = ConvergenceCheckpoint {
+            version: 1,
+            manifest_id: "manifest".to_string(),
+            snapshot_id: "snapshot".to_string(),
+            seed: 42,
+            total_paths: 1_000_000,
+            batch_paths: 1_000,
+            horizon: 10,
+            completed_batches: 3,
+            raw: ConvergenceAccumulator::default(),
+            control_variate: ControlVariateAccumulator::default(),
+            antithetic: ConvergenceAccumulator::default(),
+        };
+        let json = serde_json::to_string(&checkpoint).unwrap();
+        let restored: ConvergenceCheckpoint = serde_json::from_str(&json).unwrap();
+        assert_eq!(restored.version, 1);
+        assert_eq!(restored.manifest_id, "manifest");
+        assert_eq!(restored.seed, 42);
+        assert_eq!(restored.completed_batches, 3);
+        assert_eq!(restored.raw, checkpoint.raw);
+        assert_eq!(restored.control_variate, checkpoint.control_variate);
+    }
 }
